@@ -100,6 +100,13 @@
     "push": {
       "title": "Push current branch",
       "description": "Push the current branch to the approved GitHub origin."
+    },
+    "readFile": {
+      "title": "Read repository file",
+      "description": "Read a text file from the current HEAD commit, bounded by the plugin process output limit."
+    },
+    "filePath": {
+      "label": "Repository-relative file path"
     }
   }
 }
