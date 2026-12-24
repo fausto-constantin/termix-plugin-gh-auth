@@ -72,13 +72,16 @@ export function createGitService(ctx: PluginContext): GitService {
 
   const workspace = async (): Promise<string> => {
     workspacePromise ??= (async () => {
-      const dataRoot = await fs.realpath(await ctx.files.dataDir());
+      const dataDir = await ctx.files.dataDir();
+      await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
+      const dataRoot = await fs.realpath(dataDir);
       const rootCandidate = path.join(dataRoot, "repositories");
       await fs.mkdir(rootCandidate, { recursive: true, mode: 0o700 });
       const rootStat = await fs.lstat(rootCandidate);
       if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
         throw new GitServiceError("The managed workspace root must be a real directory.", "workspace_violation");
       }
+      await fs.chmod(rootCandidate, 0o700);
       const root = await fs.realpath(rootCandidate);
       const relative = path.relative(dataRoot, root);
       if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
@@ -192,8 +195,8 @@ export function createGitService(ctx: PluginContext): GitService {
       throw new GitServiceError("Repository path escaped the managed workspace.", "workspace_violation");
     }
     try {
-      const gitDirectory = await fs.stat(path.join(real, ".git"));
-      if (!gitDirectory.isDirectory()) throw new Error("not a git directory");
+      const gitDirectory = await fs.lstat(path.join(real, ".git"));
+      if (!gitDirectory.isDirectory() || gitDirectory.isSymbolicLink()) throw new Error("not a real git directory");
     } catch {
       throw new GitServiceError("The selected workspace directory is not a supported Git clone.", "repository_not_found");
     }
