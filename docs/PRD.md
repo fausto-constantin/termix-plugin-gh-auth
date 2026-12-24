@@ -94,7 +94,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 
 ## 9. Authentication and deployment contract
 
-The operator supplies `GITHUB_TOKEN` to the Termix container through its deployment environment or secret manager. The plugin manifest must declare it as a secret environment variable. The backend must pass it explicitly to child processes because the SDK process environment is intentionally minimal.
+The operator supplies `GITHUB_TOKEN` to the Termix container through its deployment environment or secret manager. The plugin manifest declares it so Termix validation recognizes the environment variable, but it does not isolate the value to this plugin. Termix backend plugins run in-process and other installed backend plugins may read process.env. The plugin passes the token explicitly to child processes because the SDK child-process environment is intentionally minimal.
 
 The initial credential contract uses a GitHub token with only the repository access required by the user's workflows. The exact fine-grained token permissions must be validated against the selected GitHub API and Git transport operations before release. Do not recommend broad classic-token scopes by default.
 
