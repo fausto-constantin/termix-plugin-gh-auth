@@ -72,9 +72,19 @@ export function createGitService(ctx: PluginContext): GitService {
 
   const workspace = async (): Promise<string> => {
     workspacePromise ??= (async () => {
-      const root = path.join(await ctx.files.dataDir(), "repositories");
-      await fs.mkdir(root, { recursive: true, mode: 0o700 });
-      return fs.realpath(root);
+      const dataRoot = await fs.realpath(await ctx.files.dataDir());
+      const rootCandidate = path.join(dataRoot, "repositories");
+      await fs.mkdir(rootCandidate, { recursive: true, mode: 0o700 });
+      const rootStat = await fs.lstat(rootCandidate);
+      if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+        throw new GitServiceError("The managed workspace root must be a real directory.", "workspace_violation");
+      }
+      const root = await fs.realpath(rootCandidate);
+      const relative = path.relative(dataRoot, root);
+      if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+        throw new GitServiceError("The managed workspace root escaped plugin storage.", "workspace_violation");
+      }
+      return root;
     })();
     return workspacePromise;
   };
@@ -182,17 +192,26 @@ export function createGitService(ctx: PluginContext): GitService {
   };
 
   const assertGitHubOrigin = async (identifier: string): Promise<string> => {
-    const result = await git(identifier, ["remote", "get-url", "origin"]);
-    let remote: URL;
-    try { remote = new URL(result.stdout.trim()); } catch {
-      throw new GitServiceError("The origin remote must be a GitHub HTTPS URL.", "remote_not_allowed");
-    }
-    if (remote.protocol !== "https:" || remote.hostname !== "github.com" || remote.username || remote.password || remote.port) {
-      throw new GitServiceError("Only credential-free GitHub HTTPS origin remotes are supported.", "remote_not_allowed");
-    }
-    const remotePath = remote.pathname.replace(/^\\//, "").replace(/\\.git$/, "");
-    const parsed = parseRepositoryIdentifier(remotePath);
-    return parsed.identifier;
+    const fetchResult = await git(identifier, ["remote", "get-url", "--all", "origin"]);
+    const pushResult = await git(identifier, ["remote", "get-url", "--push", "--all", "origin"]);
+    const parseRemote = (value: string): string => {
+      const urls = value.split("\\n").map((line) => line.trim()).filter(Boolean);
+      if (urls.length !== 1) throw new GitServiceError("Only one origin URL is supported.", "remote_not_allowed");
+      let remote: URL;
+      try { remote = new URL(urls[0]); } catch {
+        throw new GitServiceError("The origin remote must be a GitHub HTTPS URL.", "remote_not_allowed");
+      }
+      if (remote.protocol !== "https:" || remote.hostname !== "github.com" || remote.username || remote.password || remote.port || remote.search || remote.hash) {
+        throw new GitServiceError("Only credential-free GitHub HTTPS origin remotes are supported.", "remote_not_allowed");
+      }
+      const remotePath = remote.pathname.startsWith("/") ? remote.pathname.slice(1) : remote.pathname;
+      const withoutSuffix = remotePath.endsWith(".git") ? remotePath.slice(0, -4) : remotePath;
+      return parseRepositoryIdentifier(withoutSuffix).identifier;
+    };
+    const fetchRepository = parseRemote(fetchResult.stdout);
+    const pushRepository = parseRemote(pushResult.stdout);
+    if (fetchRepository !== pushRepository) throw new GitServiceError("The origin fetch and push URLs must target the same GitHub repository.", "remote_not_allowed");
+    return fetchRepository;
   };
 
   const git = async (identifier: string, args: string[], options: { timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {}) => {
@@ -212,6 +231,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) throw new GitServiceError("GitHub returned an unexpected account identity.", "invalid_response");
         return { configured: true, authenticated: true, login };
       } catch (error) {
+        if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
         const message = error instanceof GitServiceError ? error.message : "GitHub authentication could not be verified.";
         return { configured: true, authenticated: false, error: message };
       }
