@@ -48,6 +48,7 @@ flowchart LR
 | `gh-auth.read-file` | read | use | Read a bounded text file from the working tree |
 | `gh-auth.repository-branches` | read | use | Local branch list |
 | `gh-auth.repository-log` | read | use | Recent commit summaries |
+| `gh-auth.create-branch` | change | manage | Create and switch to a validated local branch |
 | `gh-auth.checkout-branch` | change | manage | Switch existing local branch |
 | `gh-auth.fetch-repository` | change | manage | Fetch from origin |
 | `gh-auth.pull-repository` | change | manage | Fast-forward-only pull |
