@@ -233,7 +233,7 @@ export function createGitService(ctx: PluginContext): GitService {
 
   const assertNoConfiguredFilters = async (identifier: string, signal?: AbortSignal): Promise<void> => {
     const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
-    const configuredFilters = result.stdout.split("\\n").filter((key) => /^filter\\..+\\.(clean|smudge|process)$/i.test(key.trim()));
+    const configuredFilters = result.stdout.split("\n").filter((key) => /^filter\..+\.(clean|smudge|process)$/i.test(key.trim()));
     if (configuredFilters.length > 0) {
       throw new GitServiceError("Repository defines external Git filters; checkout and commit are disabled for this repository.", "repository_filter_not_allowed");
     }
