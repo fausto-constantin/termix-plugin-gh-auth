@@ -157,6 +157,32 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("rejects Git metadata that redirects the worktree outside the actor workspace", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-redirect-"));
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-outside-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(outside + "\n" + path.join(outside, ".git") + "\n"));
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({ code: "workspace_violation" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+      await fs.rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it("refuses workspace access without a Termix actor", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-anon-"));
     try {
