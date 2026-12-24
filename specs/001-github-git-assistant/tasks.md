@@ -43,6 +43,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 
 - [x] T039 Implement bounded working-tree text-file reads for assistant context with repository-relative path and symlink validation.
 - [x] T046 Implement atomic, 1 MiB-bounded text-file writes for the assistant with per-user workspace containment and change-risk authorization.
+- [x] T047 Implement validated local branch creation and switch through a change-risk Termix Operation.
 
 ## Phase 4 — Termix operations and routes
 
