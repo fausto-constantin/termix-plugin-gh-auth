@@ -52,7 +52,7 @@ docker/
 
 - Use `ctx.files.dataDir()` and the declared `files:own` capability.
 - Resolve canonical paths and reject symlink roots and traversal.
-- Initial workspace is shared across users with `gh-auth.use` (admin-only by default); mutation requires admin-only `gh-auth.manage`.
+- Repository workspaces are isolated by signed-in Termix actor; the GitHub deployment token remains shared. Mutations require admin-only `gh-auth.manage`.
 - Do not claim per-user isolation until it is implemented.
 - Routes enforce Termix RBAC; Operations enforce declared permission and risk.
 - Termix plugins run in-process and are not OS-sandboxed. process.env is shared with other backend plugins; a deployment environment secret is not isolated to this plugin. Treat all installed backend plugins as trusted code.
