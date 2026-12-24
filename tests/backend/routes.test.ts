@@ -63,6 +63,9 @@ describe("GitHub Auth routes", () => {
     const declared = manifest.contributes?.operations?.actions?.map((action) => action.id) ?? [];
     expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
     expect(declared).toHaveLength(13);
+    for (const action of manifest.contributes?.operations?.actions ?? []) {
+      expect(action.risk === "change" ? action.permission : action.permission).toBe(action.risk === "change" ? "manage" : "use");
+    }
   });
 
   it("registers the clone route through the operation boundary", async () => {
