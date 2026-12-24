@@ -25,7 +25,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Use `ctx.process.run` with fixed executable names `git` and `gh`.
 - Use fixed, operation-specific argv builders. Never accept arbitrary executables or caller-supplied argv.
 - Do not invoke a shell directly. Git's credential-helper protocol interprets a fixed, plugin-owned helper command (`gh auth git-credential`); the helper text is constant and cannot be influenced by users or repository data.
-- Disable system/global Git configuration, repository hooks, external diff/textconv, askpass prompts, and pagers. Reject repository-local external filters, HTTP proxy/extra-header/TLS overrides, remote transport command overrides, and worktree redirection.
+- Disable system/global Git configuration, repository hooks, external diff/textconv, askpass prompts, and pagers. Reject repository-local external filters, HTTP proxy/extra-header/TLS overrides, remote transport command overrides, URL rewrite rules, credential settings, included configuration files, and worktree redirection.
 - Apply process timeouts, bounded combined stdout/stderr, a four-process concurrency cap, and cancellation.
 - Treat all process output as untrusted and redact before returning it.
 - Fail safely when binaries or credentials are unavailable.
@@ -42,7 +42,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 
 ## Git transport and repository content
 
-- Accept GitHub HTTPS origin remotes only; reject credentials, non-GitHub hosts, ports, and unexpected URL paths.
+- Accept only canonical raw `https://github.com/{owner}/{repo}[.git]` origin URLs; reject credentials, non-GitHub hosts, all explicit ports (including `:443`), URL rewrites, encoded path separators, trailing paths, dot segments, and unexpected URL paths. Validate the raw URL rather than a normalized URL representation.
 - Use the fixed GitHub CLI credential helper for authenticated Git transport.
 - Fetch only `origin`; pull uses `--ff-only`; push never uses force options.
 - Do not recurse submodules.
@@ -84,7 +84,7 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
 - [ ] Mutation permissions and host approval behavior are verified, including destructive-risk single-file deletion.
 - [ ] Single-file deletion rejects directories, symlinks, traversal, and Git metadata paths without affecting files outside the workspace.
-- [ ] GitHub remote allowlist and local transport-override rejection are enforced.
+- [ ] GitHub remote allowlist, canonical raw URL parsing, URL rewrite rejection, included-config rejection, and local transport-override rejection are enforced.
 - [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
 - [ ] Timeout, cancellation, output limit, and concurrency tests pass.
 - [ ] Missing token/binary and invalid-token paths fail safely.
