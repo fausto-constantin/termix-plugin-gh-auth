@@ -10,7 +10,7 @@ This document defines required verification. It does not assert that any checks 
 ## Current authored tests
 
 - `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission/risk mapping, dry-run descriptions for every Git mutation, destructive deletion dry-run description, repository identifier and branch-name validation, actorless denial, inspection-route authorization, and file-content history redaction.
-- `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding, token redaction, missing GitHub CLI binary handling, and insufficient-token permission error mapping.
+- `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding, token redaction, missing GitHub CLI binary handling, insufficient-token permission error mapping, and canonical remote-link construction from validated metadata.
 - `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, repository inspection, manage-permission-gated clone controls, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
 
