@@ -69,8 +69,9 @@ Remaining: verify Git CLI semantics, GitHub permission requirements, approval be
 - Clone action routed through Termix Operations.
 - Repository inspection panel for status, bounded diff, branches, and recent commits, backed by read Operations.
 - Seventeen declared and registered operations with assistant surface declarations.
+- Explicit dry-run descriptions for clone, branch checkout/creation, fetch, fast-forward pull, explicit-path commit, push, file write, and destructive single-file deletion.
 
-Remaining: branch/mutation UI, operation discovery tests, destructive file-deletion approval verification, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
+Remaining: branch/mutation UI, operation discovery tests, dry-run/approval behavior for every mutation, destructive file-deletion approval verification, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
 
 ## Milestone 6 — Deployment, security, and release
 
