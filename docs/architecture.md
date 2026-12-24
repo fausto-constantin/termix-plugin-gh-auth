@@ -30,7 +30,7 @@ flowchart LR
 - **Configuration adapter:** reads only the declared `GITHUB_TOKEN` environment variable and reports safe readiness metadata.
 - **Process adapter:** wraps `ctx.process.run`, restricts executables to `git` and `gh`, constructs fixed argument vectors, bounds output and duration, caps concurrent child processes at four, and propagates operation cancellation.
 - **GitHub CLI adapter:** `gh api user` for identity/authentication, `gh api user/repos` for repository discovery, and the fixed `gh auth git-credential` helper for Git HTTPS authentication.
-- **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, and push.
+- **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, safe working-tree file read/write, and push.
 - **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, verifies Git's reported worktree and metadata roots, and prevents duplicate concurrent clones.
 - **Operations adapter:** maps manifest-declared action IDs to typed service methods and passes the host's cancellation signal.
 - **Routes and UI:** RBAC-protected safe DTO routes and a sandboxed plugin frame for connection state, repository discovery, clone actions, and repository inspection.
@@ -45,7 +45,7 @@ flowchart LR
 | `gh-auth.clone-repository` | change | manage | Clone an approved GitHub repository |
 | `gh-auth.repository-status` | read | use | Working tree status |
 | `gh-auth.repository-diff` | read | use | Bounded working-tree patch (256 KiB process output cap) |
-| `gh-auth.read-file` | read | use | Read a committed text file at HEAD |
+| `gh-auth.read-file` | read | use | Read a bounded text file from the working tree |
 | `gh-auth.repository-branches` | read | use | Local branch list |
 | `gh-auth.repository-log` | read | use | Recent commit summaries |
 | `gh-auth.checkout-branch` | change | manage | Switch existing local branch |
@@ -53,6 +53,7 @@ flowchart LR
 | `gh-auth.pull-repository` | change | manage | Fast-forward-only pull |
 | `gh-auth.commit-changes` | change | manage | Commit explicit selected paths |
 | `gh-auth.push-changes` | change | manage | Push current branch to origin |
+| `gh-auth.write-file` | change | manage | Atomically create or replace a bounded text file |
 
 All actions declare assistant availability. Termix host policy and administrator enablement still govern whether an assistant can invoke them. Unsigned community plugin actions may remain unavailable to the assistant until the administrator explicitly permits them.
 
