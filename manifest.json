@@ -373,6 +373,41 @@
           "surfaces": {
             "assistant": true
           }
+        },
+        {
+          "id": "gh-auth.write-file",
+          "titleKey": "operations.writeFile.title",
+          "descriptionKey": "operations.writeFile.description",
+          "icon": "FilePenLine",
+          "scope": "server",
+          "risk": "change",
+          "permission": "manage",
+          "dryRun": "describe",
+          "timeoutMs": 30000,
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "labelKey": "operations.filePath.label",
+              "required": true
+            },
+            {
+              "key": "content",
+              "type": "textarea",
+              "labelKey": "operations.fileContent.label",
+              "required": true
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
         }
       ]
     }
