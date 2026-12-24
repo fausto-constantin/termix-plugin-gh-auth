@@ -81,7 +81,7 @@ describe(manifest.id + " activate", () => {
     });
     rendered.renderTab("workspace", { isVisible: true });
     await screen.findByText("octocat/another-repo");
-    expect(screen.getByText(locales.tab.manageRequired)).toBeTruthy();
+    expect(await screen.findByText(locales.tab.manageRequired)).toBeTruthy();
     expect(screen.queryByText(locales.tab.clone)).toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe(manifest.id + " activate", () => {
     });
     rendered.renderTab("workspace", { isVisible: true });
     await screen.findByText("octocat/another-repo");
-    fireEvent.click(screen.getByText(locales.tab.clone));
+    fireEvent.click(await screen.findByText(locales.tab.clone));
     expect(await screen.findByText("Cloned octocat/another-repo into the managed workspace.")).toBeTruthy();
     expect(post).toHaveBeenCalledWith("/repositories/clone", { repository: "octocat/another-repo" });
   });
