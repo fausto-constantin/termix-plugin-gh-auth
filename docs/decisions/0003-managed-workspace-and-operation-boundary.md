@@ -1,6 +1,6 @@
 # ADR 0003: Managed workspace and typed operation boundary
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -9,7 +9,7 @@ The Termix AI assistant needs Git context and controlled Git actions. A general-
 
 ## Decision
 
-The first release targets repositories under a plugin-managed workspace and exposes typed Termix Operations for specific Git/GitHub tasks. Arbitrary shell execution and remote SSH-host execution are excluded.
+The first release targets a shared plugin-managed workspace. Read access is admin-only by default and can be granted to selected users; mutations require the administrator-level manage permission. It exposes typed Termix Operations for specific Git/GitHub tasks. Arbitrary shell execution and remote SSH-host execution are excluded.
 
 ## Alternatives considered
 
