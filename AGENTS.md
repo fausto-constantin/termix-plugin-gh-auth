@@ -1,81 +1,56 @@
 # AGENTS.md
 
-This repo is a [Termix](https://github.com/Termix-SSH/Termix) plugin. These notes are for AI coding tools.
+This repository is a Termix plugin. Read `node_modules/@termix-ssh/plugin-sdk/PLUGIN-GUIDE.md` before implementation work. The installed SDK's TypeScript types take precedence if they disagree with the guide.
+
+## Project identity
+
+- Plugin: **Termix GitHub Auth**
+- Repository: `fausto-constantin/termix-plugin-gh-auth`
+- Product goal: provide safe Git and GitHub workflows to Termix users and its AI assistant through typed plugin Operations.
+- Credential source: operator-provided `GITHUB_TOKEN` secret environment variable.
+- Initial execution target: repositories inside a plugin-managed workspace on the Termix server.
+- Initial GitHub integration: GitHub CLI (`gh`) plus system Git.
+- Compatibility rule: extend Termix through its public plugin SDK. Do not fork or patch Termix core.
 
 ## Read first
 
-Before changing anything, read `node_modules/@termix-ssh/plugin-sdk/PLUGIN-GUIDE.md`. It covers the
-manifest, backend, database, frontend, UI, testing, releasing and submitting to the community registry,
-and it matches the SDK version installed here. If it is missing, run `npm install`. If it is still missing,
-the SDK is older than 1.0.6: run `npm install -D @termix-ssh/plugin-sdk@latest` or read
-https://docs.termix.site/develop instead.
+1. [README.md](README.md)
+2. [Product requirements](docs/PRD.md)
+3. [Spec Kit specification](specs/001-github-git-assistant/spec.md)
+4. [Architecture](docs/architecture.md)
+5. [Engineering guide](docs/engineering-guide.md)
+6. [Security model](docs/security.md)
+7. [Test strategy](docs/testing.md)
+8. [Roadmap](docs/roadmap.md)
+9. The SDK's `PLUGIN-GUIDE.md` and installed TypeScript types.
 
-If the guide and the SDK's TypeScript types disagree, the types are right.
+## Engineering constraints
 
-## First time setup
+- Use Termix SDK context APIs; do not reach into Termix internals.
+- Declare every required environment variable and capability in `manifest.json`.
+- Register only the Operations declared in `manifest.json`.
+- Do not expose arbitrary shell execution, arbitrary executable selection, or arbitrary Git argument arrays.
+- Invoke `git` and `gh` with fixed executable names and validated argument vectors; never interpolate user input into a shell command.
+- Explicitly pass the token to the child process environment. The SDK child-process environment is intentionally minimal.
+- Never return, log, persist, or place credentials in URLs/configuration.
+- Resolve and validate repository paths beneath the plugin-owned workspace.
+- Enforce per-user authorization and operation risk requirements on every route and operation.
+- Bound process duration and output; handle spawn failures, non-zero exits, cancellation, and missing binaries.
+- Keep all UI copy in `locales/en.json`.
+- Add OpenAPI comments and tests for every new route; update `authz.json` for route authorization.
+- Preserve the starter kit's frame and sandbox tests.
+- Keep PRD, Spec Kit, architecture, test strategy, roadmap, README, and changelog synchronized with implementation.
 
-If `manifest.json` still has the id `hello-world`, this plugin was just made from the template. Ask the
-user for the plugin's id, name and description, then:
+## Verification policy
 
-1. In `manifest.json`, set `id`, `name`, `description`, `author`, `repository`, `docs`, `category`,
-   `icon` and `features`. The id is lowercase with dashes and can't change after the first release.
-2. Rename every `hello-world`, `hello_world` and `Hello World` to match: `package.json`,
-   `locales/en.json`, the index name in `src/backend/tables.ts`, the API paths in `src/backend/routes.ts`,
-   the tab id in `src/frontend/index.tsx`, the tests, `docs/index.md`, `CONTRIBUTING.md` and `README.md`.
-3. Delete `migrations/` and run `npm run migrations` so the tables use the new id.
-4. Replace the example notes feature with the real one, and fill in "About this plugin" below.
+Do not run tests, builds, typechecks, lint/format checks, migrations, Docker validation, runtime debugging, CI/CD, or deployments until the project owner explicitly authorizes the verification phase. Do not claim verification that has not occurred. When authorized, run the SDK-required checks and report each result separately.
 
-## Commands
+Do not modify GitHub Actions or other CI/CD workflows, and do not deploy, without explicit approval.
 
-```bash
-npm run build        # bundle into dist/
-npm test             # run the tests
-npm run typecheck    # type check
-npm run validate     # check manifest.json, migrations, changelog and docs
-npm run migrations   # write migrations after changing src/backend/tables.ts
-npm run pack         # write <id>-<version>.tmxplug
-npm run format       # format with Prettier
-```
+## Git operations
 
-`npx termix-plugin dev --server <url> --key <tmx_...>` installs the plugin on a Termix server with
-developer mode on and reinstalls it on every save. Don't start it unless the user asks.
-
-## The plugin process
-
-The backend runs in its own Node process (plugin API 2). It reaches Termix only through `ctx`, can read only
-its own folder and opens no sockets or child processes unless a capability grants it. List every
-`ctx.schedule.every` id, `ctx.events.on` topic and `ctx.registry.provide` key in the manifest's `sandbox`
-block, await `services.get` and `registry.consume`, and pass only plain data to `ctx`. The tests run with
-`createMockCtx({ sandbox: true })`, which applies the same rules. The guide's "The plugin process" section
-has the details.
-
-The frontend runs in a sandboxed frame that reaches only its own routes. `tests/frontend/frame.test.ts`
-(`checkFrameApp`) and `frame-views.test.ts` (`checkFrameViews`) fail when the plugin registers or reads
-something a frame can't. Keep both; the guide's "Frames" section has the rules.
-
-## Actions
-
-Declare what the plugin can do in `contributes.operations` and register each handler with `ctx.operations.register` (see `src/backend/operations.ts`). Every surface then finds it on its own: Operations Center, Automations, the CLI, the phone app and the command palette. Read the Operations section of PLUGIN-GUIDE.md before adding one.
-
-## Layouts and themes
-
-A plugin can also be a layout (`contributes.layouts`, capability `ui:layout`, `app.registerLayout` in the
-frontend, shell state from `useShell()`) or add themes (`contributes.themes`, capability `ui:theme`, one CSS
-file per theme scoped under `.<id>`). A theme only plugin has no `src/`: just `manifest.json`, `themes/*.css`,
-`locales/` and a test that runs `validateThemeCss()`. The guide's "Layouts and themes" section has the rules.
-
-## Done means
-
-- `npm test`, `npm run typecheck`, `npm run validate`, `npm run build` and `npm run format:check` pass
-- `npx termix-plugin migrations --check` passes
-- New UI text is in `locales/en.json`, new routes have an `@openapi` block and a test
-- New routes and sockets have an entry in `authz.json` (the guide's "Authorization table" section)
-- `docs/` and the section below still match what the plugin does
-- User facing changes are in `CHANGELOG.md` under the version they ship in
+Perform commits, pushes, branches, pull requests, and merges only at the final delivery stage. Never force-push or perform destructive Git operations without explicit approval.
 
 ## About this plugin
 
-Keep this section current when the plugin changes: what it does, how it is put together, decisions that
-aren't obvious from the code, and anything that has bitten you before.
-
-- What it does: a template example that keeps short notes per user. Replace this.
+Termix GitHub Auth is intended to bridge Termix's Operations system with Git and GitHub CLI. The initial design targets local repositories inside a plugin-managed workspace, authenticated to GitHub using a deployment-provided `GITHUB_TOKEN`. Operations are the integration boundary for the AI assistant, Automations, CLI, and other Termix surfaces. The plugin must expose typed actions, not a general-purpose shell. A custom image may add Git and GitHub CLI to the official Termix runtime without modifying upstream Termix. Current repository code still contains starter-kit scaffolding until implementation work replaces it.
