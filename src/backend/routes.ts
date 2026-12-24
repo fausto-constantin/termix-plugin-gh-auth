@@ -65,4 +65,38 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
     }
     try { res.json({ repositories: await service.listRemoteRepositories(limit) }); } catch (error) { sendError(res, error); }
   });
+
+  /**
+   * @openapi
+   * /plugin-api/gh-auth/repositories/clone:
+   *   post:
+   *     summary: Clone a GitHub repository through a declared Termix operation
+   *     tags: [GitHub Auth]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [repository]
+   *             properties:
+   *               repository:
+   *                 type: string
+   *     responses:
+   *       200:
+   *         description: Operation result or approval state
+   *       400:
+   *         description: Invalid repository identifier
+   */
+  router.post("/repositories/clone", async (req: Request, res: Response) => {
+    const repository = typeof req.body?.repository === "string" ? req.body.repository.trim() : "";
+    if (!/^[A-Za-z0-9_.-]{1,39}\\/[A-Za-z0-9_.-]{1,100}$/.test(repository)) {
+      res.status(400).json({ error: "repository must use owner/name format", code: "invalid_input" });
+      return;
+    }
+    try {
+      const outcome = await ctx.operations.run("gh-auth.clone-repository", { input: { repository } });
+      res.status(outcome.approvalId ? 202 : 200).json(outcome);
+    } catch (error) { sendError(res, error); }
+  });
 }
