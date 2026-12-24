@@ -207,6 +207,48 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("deletes only regular files inside the actor workspace", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-delete-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const repositoryPath = path.join(root, actorDir, "octocat__hello-world");
+      await fs.mkdir(path.join(repositoryPath, ".git"), { recursive: true });
+      await fs.mkdir(path.join(repositoryPath, "src"), { recursive: true });
+      await fs.writeFile(path.join(repositoryPath, "src", "remove.ts"), "remove me");
+      const outside = path.join(dataDir, "outside.txt");
+      await fs.writeFile(outside, "keep me");
+      await fs.symlink(outside, path.join(repositoryPath, "linked.txt"));
+
+      await expect(service.deleteFile("octocat/hello-world", "src/remove.ts")).resolves.toMatchObject({
+        repository: "octocat/hello-world",
+        path: "src/remove.ts",
+        deleted: true,
+      });
+      await expect(fs.lstat(path.join(repositoryPath, "src", "remove.ts"))).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(service.deleteFile("octocat/hello-world", "linked.txt")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.deleteFile("octocat/hello-world", "src")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(fs.readFile(outside, "utf8")).resolves.toBe("keep me");
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("creates and switches to a validated local branch", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-branch-"));
     try {
