@@ -72,6 +72,19 @@ describe(manifest.id + " activate", () => {
     expect(get).toHaveBeenCalledWith("/repositories/octocat/hello-world/inspect");
   });
 
+  it("hides clone controls from users without manage permission", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      permissions: ["use"],
+      api: { get: vi.fn(async (path: string) => apiGet(path)) } as never,
+    });
+    rendered.renderTab("workspace", { isVisible: true });
+    await screen.findByText("octocat/another-repo");
+    expect(screen.getByText(locales.tab.manageRequired)).toBeTruthy();
+    expect(screen.queryByText(locales.tab.clone)).toBeNull();
+  });
+
   it("routes clone requests through the backend API", async () => {
     const post = vi.fn(async () => ({ data: { summary: "Cloned octocat/another-repo into the managed workspace." } }));
     rendered = await renderWithApp(plugin, {
