@@ -18,7 +18,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T013 Add timeout, cancellation, output limits, concurrency limits, and structured process errors.
 - [x] T014 Add token redaction for stdout, stderr, exceptions, and operation summaries.
 - [x] T015 Implement plugin-owned workspace root and canonical path/symlink containment.
-- [x] T016 Define initial shared-workspace access policy (gh-auth.use for reads; administrator-only gh-auth.manage for mutations); per-user isolation is deferred.
+- [x] T016 Define actor-scoped workspace policy (SHA-256 actor directory key, fail-closed when actor is absent; shared deployment token remains explicit).
 - [ ] T017 Add process, secret, and workspace security tests.
 
 ## Phase 2 — GitHub adapter
