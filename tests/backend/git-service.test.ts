@@ -50,6 +50,30 @@ describe("GitHub process credential handling", () => {
     );
   });
 
+  it("builds remote repository links from validated owner/name metadata", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const payload = [{
+      nameWithOwner: "OctoCat/Hello-World",
+      description: "A test repository",
+      isPrivate: true,
+      url: "https://github.com.attacker.example/phishing",
+    }];
+    const processRun = vi.fn(async () => createHandle(JSON.stringify(payload)));
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+
+    await expect(createGitService(mock.ctx).listRemoteRepositories()).resolves.toEqual([{
+      nameWithOwner: "octocat/hello-world",
+      description: "A test repository",
+      isPrivate: true,
+      url: "https://github.com/octocat/hello-world",
+    }]);
+  });
+
   it("redacts the token from child process errors", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const processRun = vi.fn(async () => createHandle("", "unexpected process response ghp_test_secret_value", 1));
