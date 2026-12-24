@@ -77,6 +77,7 @@ As a user, I want a plugin tab showing authentication readiness, available repos
 
 **Acceptance scenarios**
 - UI reports missing binary, missing token, authentication failure, and ready states distinctly.
+- Users can inspect a local repository's status, bounded diff, local branches, and recent commit summaries from the plugin tab.
 - UI never receives the token.
 - Loading, empty, error, and partial-result states are accessible and localized.
 
