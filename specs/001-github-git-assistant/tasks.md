@@ -57,7 +57,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T050 Replace starter tab with a GitHub connection and repository workspace view.
 - [x] T051 Add authentication readiness and missing-binary states.
 - [x] T052 Add repository discovery and local workspace views.
-- [ ] T053 Add status/diff/history views with bounded rendering.
+- [x] T053 Add status/diff/history views with bounded rendering through the repository inspection panel.
 - [ ] T054 Add mutation controls only where the operation's risk/approval model permits.
 - [x] T055 Localize all UI strings and preserve frame sandbox tests.
 
