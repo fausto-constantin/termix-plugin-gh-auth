@@ -66,6 +66,7 @@ Implemented read operation IDs:
 
 Implemented mutation operation IDs:
 - `gh-auth.clone-repository`
+- `gh-auth.create-branch`
 - `gh-auth.checkout-branch`
 - `gh-auth.fetch-repository`
 - `gh-auth.pull-repository`
