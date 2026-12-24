@@ -51,7 +51,7 @@ When an authenticated operation runs, the backend passes `GH_TOKEN` and `GITHUB_
 
 ## Token permissions
 
-Use a fine-grained token limited to the repositories the plugin should access. Validate the exact repository permissions needed for list, clone, fetch, pull, and push before production. The plugin uses one shared token identity for all users with access to the shared workspace.
+Use a fine-grained token limited to the repositories the plugin should access. Validate the exact repository permissions needed for list, clone, fetch, pull, and push before production. Repository files are isolated into per-user workspaces, but all users still use the deployment's shared GitHub token identity. Use repository-scoped fine-grained credentials and grant plugin permissions carefully.
 
 ## Persistent data
 
