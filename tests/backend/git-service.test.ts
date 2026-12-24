@@ -113,12 +113,18 @@ describe("per-user repository workspace isolation", () => {
   it("keeps each Termix actor in a separate managed workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-workspace-"));
     try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+      });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
         manifest,
         capabilities: manifest.capabilities,
         actor: "alice",
         dataDir,
+        process: { run: processRun },
       });
       const service = createGitService(mock.ctx);
 
