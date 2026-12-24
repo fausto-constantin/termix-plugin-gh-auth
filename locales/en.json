@@ -18,6 +18,10 @@
     "use": {
       "title": "Use GitHub Auth",
       "description": "Inspect GitHub authentication and use the managed Git workspace."
+    },
+    "manage": {
+      "title": "Manage Git repositories",
+      "description": "Clone, switch branches, fetch, pull, commit, and push repositories."
     }
   },
   "operations": {
@@ -58,6 +62,36 @@
     },
     "limit": {
       "label": "Maximum results"
+    },
+    "branch": {
+      "label": "Branch name"
+    },
+    "commitMessage": {
+      "label": "Commit message"
+    },
+    "commitPaths": {
+      "label": "Paths to include in commit",
+      "description": "Enter one repository-relative path per line. Only these paths are included."
+    },
+    "fetch": {
+      "title": "Fetch repository",
+      "description": "Fetch updates from the approved GitHub origin."
+    },
+    "pull": {
+      "title": "Fast-forward pull",
+      "description": "Fast-forward the current branch from its GitHub origin."
+    },
+    "checkout": {
+      "title": "Switch branch",
+      "description": "Switch to an existing local branch."
+    },
+    "commit": {
+      "title": "Commit selected paths",
+      "description": "Create a commit from explicitly selected repository-relative paths."
+    },
+    "push": {
+      "title": "Push current branch",
+      "description": "Push the current branch to the approved GitHub origin."
     }
   }
 }
