@@ -97,7 +97,7 @@ describe("repository file path validation", () => {
     expect(validateRepositoryRelativePath("src/index.ts")).toBe("src/index.ts");
   });
 
-  it.each(["../secret", "/etc/passwd", ".git/config", "src/../secret", "src\\\\index.ts", "file:stream", ""])(
+  it.each(["../secret", "/etc/passwd", ".git/config", "src/../secret", "src\\index.ts", "file:stream", ""])(
     "rejects unsafe file path %s",
     (value) => {
       expect(() => validateRepositoryRelativePath(value)).toThrow();
