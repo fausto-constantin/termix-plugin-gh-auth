@@ -55,7 +55,7 @@ Use a fine-grained token limited to the repositories the plugin should access. V
 
 ## Persistent data
 
-Git working trees are stored in the plugin-owned Termix data directory. Preserve the official `/app/data` volume. Backups include repository source and metadata and must be protected as sensitive data.
+Git working trees are stored under `repositories/<actor-hash>/<owner>__<repo>` in the plugin-owned Termix data directory. Preserve the official `/app/data` volume. Backups include repository source and metadata and must be protected as sensitive data. Pre-isolation development clones stored directly under `repositories/<owner>__<repo>` are not automatically assigned to a user; back them up and manually migrate or reclone them into the intended user's workspace.
 
 ## Non-production verification gate
 
