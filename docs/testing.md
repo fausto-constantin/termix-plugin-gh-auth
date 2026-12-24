@@ -11,7 +11,7 @@ This document defines required verification. It does not assert that any checks 
 - `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
 
-These tests have been authored but **not executed**. Workspace symlink/path confinement, process timeout/cancellation, clone cleanup, remote allowlisting, filter rejection, Git mutations, and authorization denial still need expanded coverage.
+These tests have been authored but **not executed**. Workspace symlink/path confinement, process timeout/cancellation, the four-process concurrency cap, clone cleanup, remote allowlisting, filter rejection, Git mutations, and authorization denial still need expanded coverage.
 
 ## Test layers
 
