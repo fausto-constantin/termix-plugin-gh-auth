@@ -76,6 +76,15 @@ describe("GitHub Auth routes", () => {
     expect(typeof handler?.run).toBe("function");
   });
 
+  it("declares file deletion as a destructive manage-only assistant operation", () => {
+    const action = manifest.contributes?.operations?.actions?.find((item) => item.id === "gh-auth.delete-file");
+    expect(action).toMatchObject({
+      risk: "destructive",
+      permission: "manage",
+      surfaces: { assistant: true, mcp: false, palette: false, automations: false, mobile: false, cli: false },
+    });
+  });
+
   it("redacts assistant file content from operation history inputs", () => {
     const action = manifest.contributes?.operations?.actions?.find((item) => item.id === "gh-auth.write-file");
     expect(action?.inputs?.find((field) => field.key === "content")?.type).toBe("secret");
