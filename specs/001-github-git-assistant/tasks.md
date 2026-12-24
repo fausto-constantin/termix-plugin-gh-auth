@@ -27,7 +27,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T021 Implement safe authenticated identity lookup.
 - [x] T022 Implement bounded repository discovery with pagination validation.
 - [x] T023 Map GitHub CLI/API failures into stable plugin error categories.
-- [ ] T024 Add token permission and missing-binary test coverage.
+- [x] T024 Author token-permission failure and missing-binary regression coverage (execution remains gated).
 
 ## Phase 3 — Git adapter and repository workflows
 
@@ -61,7 +61,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T051 Add authentication readiness and missing-binary states.
 - [x] T052 Add repository discovery and local workspace views.
 - [x] T053 Add status/diff/history views with bounded rendering through the repository inspection panel.
-- [ ] T054 Add mutation controls only where the operation's risk/approval model permits.
+- [ ] T054 Add mutation controls only where the operation's risk/approval model permits. Deferred until Termix host approval behavior is verified in an authorized non-production test instance; do not create UI paths that bypass operation approval.
 - [x] T055 Localize all UI strings and preserve frame sandbox tests.
 
 ## Phase 6 — Deployment and documentation
@@ -69,7 +69,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T060 Add additive Termix image extension for Git and GitHub CLI.
 - [x] T061 Verify upstream image tag, entrypoint, runtime user, and persistent volume contract.
 - [x] T062 Document Compose secret injection and secret-manager alternatives.
-- [ ] T063 Document GitHub token permission requirements and rotation/revocation.
+- [x] T063 Document GitHub token permission requirements and rotation/revocation; exact least-privilege permission set remains a runtime verification gate.
 - [x] T064 Synchronize README, PRD, Spec Kit, architecture, security, testing, roadmap, changelog, and AGENTS.
 
 ## Phase 7 — Owner-authorized verification and release
