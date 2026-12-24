@@ -42,7 +42,7 @@ Remaining: verify token permissions and actual GitHub API/CLI behavior with a le
 - Plugin-managed local repository discovery.
 - GitHub HTTPS clone using the fixed GitHub CLI credential helper.
 - Status, bounded diff patches, working-tree text-file reads, branches, and recent history.
-- Assistant-capable atomic text-file writes with path, symlink, and size constraints.
+- Assistant-capable atomic text-file writes and destructive-risk single-file deletion with path and symlink constraints.
 - Canonical path checks, symlink rejection, and per-repository mutation lock.
 
 Remaining: test path attacks, per-user isolation, actor propagation, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
@@ -68,9 +68,9 @@ Remaining: verify Git CLI semantics, GitHub permission requirements, approval be
 - Local and remote repository listing.
 - Clone action routed through Termix Operations.
 - Repository inspection panel for status, bounded diff, branches, and recent commits, backed by read Operations.
-- Sixteen declared and registered operations with assistant surface declarations.
+- Seventeen declared and registered operations with assistant surface declarations.
 
-Remaining: branch/mutation UI, operation discovery tests, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
+Remaining: branch/mutation UI, operation discovery tests, destructive file-deletion approval verification, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
 
 ## Milestone 6 — Deployment, security, and release
 
