@@ -35,6 +35,7 @@ export interface GitService {
   repositoryBranches(repository: string, signal?: AbortSignal): Promise<{ repository: string; branches: string[] }>;
   repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
+  createBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
   fetchRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; fetched: boolean }>;
   pullRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
   commitChanges(repository: string, message: string, paths: string[], signal?: AbortSignal): Promise<{ repository: string; commit: string }>;
@@ -49,6 +50,13 @@ export class GitServiceError extends Error {
     super(message);
     this.name = "GitServiceError";
   }
+}
+
+export function validateGitBranchName(value: unknown): string {
+  if (typeof value !== "string" || !GIT_BRANCH.test(value) || value.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
+    throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
+  }
+  return value;
 }
 
 export function validateRepositoryRelativePath(value: unknown): string {
@@ -554,12 +562,19 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async checkoutBranch(identifier, branch, signal) {
       return withRepositoryLock(identifier, async () => {
-        if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
-          throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
-        }
+        const safeBranch = validateGitBranchName(branch);
         await assertSafeGitConfiguration(identifier, signal);
-        await git(identifier, ["switch", "--no-recurse-submodules", "--", branch], { signal });
-        return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
+        await git(identifier, ["switch", "--no-recurse-submodules", "--", safeBranch], { signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, branch: safeBranch };
+      });
+    },
+
+    async createBranch(identifier, branch, signal) {
+      return withRepositoryLock(identifier, async () => {
+        const safeBranch = validateGitBranchName(branch);
+        await assertSafeGitConfiguration(identifier, signal);
+        await git(identifier, ["switch", "--no-recurse-submodules", "--create", safeBranch], { signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, branch: safeBranch };
       });
     },
 
