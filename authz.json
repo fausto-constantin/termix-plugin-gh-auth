@@ -24,6 +24,11 @@
         "repository": "octocat/hello-world"
       },
       "note": "Clones through the registered change-risk operation; administrator permission required."
+    },
+    "GET /plugin-api/gh-auth/repositories/:owner/:name/inspect": {
+      "access": "user",
+      "permission": "gh-auth.use",
+      "note": "Runs declared read Operations for status, diff, branches, and recent history within the signed-in user's isolated workspace."
     }
   }
 }
