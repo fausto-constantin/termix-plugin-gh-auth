@@ -24,6 +24,15 @@ function apiGet(path: string) {
   if (path.startsWith("/remote-repositories")) {
     return { data: { repositories: [{ nameWithOwner: "octocat/another-repo", description: "A sample repository", isPrivate: false, url: "https://github.com/octocat/another-repo" }] } };
   }
+  if (path === "/repositories/octocat/hello-world/inspect") {
+    return { data: {
+      repository: "octocat/hello-world",
+      status: { status: "## main" },
+      diff: { diff: "diff --git a/README.md b/README.md" },
+      branches: { branches: ["main", "feature/test"] },
+      log: { commits: [{ hash: "abc1234", subject: "Initial commit", date: "2026-12-24" }] },
+    } };
+  }
   throw new Error("Unexpected API route: " + path);
 }
 
@@ -49,6 +58,18 @@ describe(manifest.id + " activate", () => {
     expect(await screen.findByText("Authenticated as octocat")).toBeTruthy();
     expect(screen.getByText("octocat/hello-world")).toBeTruthy();
     expect(screen.getByText("octocat/another-repo")).toBeTruthy();
+  });
+
+  it("loads repository status, branches, history, and diff", async () => {
+    const get = vi.fn(async (path: string) => apiGet(path));
+    rendered = await renderWithApp(plugin, { manifest, locales, api: { get } as never });
+    rendered.renderTab("workspace", { isVisible: true });
+    await screen.findByText("octocat/hello-world");
+    fireEvent.click(screen.getByText(locales.tab.inspect));
+    expect(await screen.findByText("Repository inspection:")).toBeTruthy();
+    expect(screen.getByText("Initial commit")).toBeTruthy();
+    expect(screen.getByText("feature/test", { exact: false })).toBeTruthy();
+    expect(get).toHaveBeenCalledWith("/repositories/octocat/hello-world/inspect");
   });
 
   it("routes clone requests through the backend API", async () => {
