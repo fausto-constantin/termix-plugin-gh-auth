@@ -19,21 +19,21 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
 
   ctx.operations.register("gh-auth.auth-status", {
     run: async () => {
-      const status = await service.authStatus();
+      const status = await service.authStatus(context.signal);
       return { summary: status.authenticated ? `Authenticated to GitHub as ${status.login}` : status.error ?? "GitHub authentication is not configured.", data: status };
     },
   });
 
   ctx.operations.register("gh-auth.list-remote-repositories", {
     run: async (input) => {
-      const repositories = await service.listRemoteRepositories(numericLimit(input, 30, 100));
+      const repositories = await service.listRemoteRepositories(numericLimit(input, 30, 100), context.signal);
       return { summary: `Found ${repositories.length} GitHub repositories.`, data: { repositories } };
     },
   });
 
   ctx.operations.register("gh-auth.list-local-repositories", {
     run: async () => {
-      const repositories = await service.listLocalRepositories();
+      const repositories = await service.listLocalRepositories(context.signal);
       return { summary: `${repositories.length} repositories in the managed workspace.`, data: { repositories } };
     },
   });
@@ -42,36 +42,71 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     describe: (input) => `Would clone ${String(input.repository)} into the managed Git workspace.`,
     run: async (input, context) => {
       if (context.dryRun) return { summary: `Would clone ${String(input.repository)}.`, changed: false };
-      const result = await service.cloneRepository(repositoryInput(input));
+      const result = await service.cloneRepository(repositoryInput(input), context.signal);
       return { summary: `Cloned ${result.repository} into the managed workspace.`, changed: true, data: result };
     },
   });
 
   ctx.operations.register("gh-auth.repository-status", {
     run: async (input) => {
-      const result = await service.repositoryStatus(repositoryInput(input));
+      const result = await service.repositoryStatus(repositoryInput(input), context.signal);
       return { summary: `Read Git status for ${result.repository}.`, data: result };
     },
   });
 
   ctx.operations.register("gh-auth.repository-diff", {
     run: async (input) => {
-      const result = await service.repositoryDiff(repositoryInput(input));
+      const result = await service.repositoryDiff(repositoryInput(input), context.signal);
       return { summary: `Read diff summary for ${result.repository}.`, data: result };
     },
   });
 
   ctx.operations.register("gh-auth.repository-branches", {
     run: async (input) => {
-      const result = await service.repositoryBranches(repositoryInput(input));
+      const result = await service.repositoryBranches(repositoryInput(input), context.signal);
       return { summary: `Found ${result.branches.length} branches in ${result.repository}.`, data: result };
     },
   });
 
   ctx.operations.register("gh-auth.repository-log", {
-    run: async (input) => {
-      const result = await service.repositoryLog(repositoryInput(input), numericLimit(input, 10, 50));
+    run: async (input, context) => {
+      const result = await service.repositoryLog(repositoryInput(input), numericLimit(input, 10, 50), context.signal);
       return { summary: `Read ${result.commits.length} recent commits from ${result.repository}.`, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.checkout-branch", {
+    run: async (input, context) => {
+      const result = await service.checkoutBranch(repositoryInput(input), String(input.branch ?? ""), context.signal);
+      return { summary: `Switched ${result.repository} to ${result.branch}.`, changed: true, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.fetch-repository", {
+    run: async (input, context) => {
+      const result = await service.fetchRepository(repositoryInput(input), context.signal);
+      return { summary: `Fetched updates for ${result.repository}.`, changed: true, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.pull-repository", {
+    run: async (input, context) => {
+      const result = await service.pullRepository(repositoryInput(input), context.signal);
+      return { summary: `Fast-forwarded ${result.repository} from origin/${result.branch}.`, changed: true, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.commit-changes", {
+    run: async (input, context) => {
+      const result = await service.commitChanges(repositoryInput(input), String(input.message ?? ""), context.signal);
+      return { summary: `Created commit ${result.commit} in ${result.repository}.`, changed: true, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.push-changes", {
+    run: async (input, context) => {
+      const result = await service.pushChanges(repositoryInput(input), context.signal);
+      return { summary: `Pushed ${result.repository} branch ${result.branch} to GitHub.`, changed: true, data: result };
     },
   });
 }
