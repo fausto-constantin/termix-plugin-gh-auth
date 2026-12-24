@@ -84,7 +84,6 @@ Remaining: build the image, verify entrypoint/data volume/runtime user, run non-
 
 ## Deferred opportunities
 
-- Per-user repository workspace isolation.
 - GitHub pull-request and issue workflows.
 - GitHub Enterprise Server.
 - Multiple GitHub identities and credential profiles.
