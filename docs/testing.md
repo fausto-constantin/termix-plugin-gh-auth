@@ -6,7 +6,7 @@ This document defines required verification. It does not assert that any checks 
 
 ## Current authored tests
 
-- `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission/risk mapping, destructive deletion dry-run description, repository identifier and branch-name validation, actorless denial, inspection-route authorization, and file-content history redaction.
+- `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission/risk mapping, dry-run descriptions for every Git mutation, destructive deletion dry-run description, repository identifier and branch-name validation, actorless denial, inspection-route authorization, and file-content history redaction.
 - `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding and token redaction from process errors.
 - `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, repository inspection, manage-permission-gated clone controls, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
@@ -52,7 +52,7 @@ Use the Termix SDK test context and mocked process adapter where possible:
 - Every manifest operation has exactly one registered handler.
 - Inputs are validated even when called by an assistant rather than the UI.
 - Read/change risk is correctly declared.
-- Mutations respect host permission and approval behavior.
+- Every Git mutation exposes a validated dry-run description that avoids file contents and other secret inputs; mutations respect host permission and approval behavior.
 - No operation can invoke arbitrary commands or paths.
 
 ### Frontend tests
