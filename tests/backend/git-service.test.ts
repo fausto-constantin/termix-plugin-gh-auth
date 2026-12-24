@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMockCtx } from "@termix-ssh/plugin-sdk/testing";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createMockCtx, type MockPluginContext } from "@termix-ssh/plugin-sdk/testing";
 import type { PluginProcessHandle, PluginProcessOptions } from "@termix-ssh/plugin-sdk/backend";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
@@ -62,5 +65,51 @@ describe("GitHub process credential handling", () => {
     expect(status.authenticated).toBe(false);
     expect(status.error).not.toContain("ghp_test_secret_value");
     expect(status.error).toContain("[redacted]");
+  });
+});
+
+
+describe("per-user repository workspace isolation", () => {
+  it("keeps each Termix actor in a separate managed workspace", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-workspace-"));
+    try {
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+      });
+      const service = createGitService(mock.ctx);
+
+      const alice = await service.listLocalRepositories();
+      mock.setActor("bob");
+      const bob = await service.listLocalRepositories();
+
+      expect(alice).toEqual([]);
+      expect(bob).toEqual([]);
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const entries = await fs.readdir(root);
+      expect(entries).toHaveLength(2);
+      expect(entries[0]).not.toBe(entries[1]);
+      expect(entries.every((entry) => /^[a-f0-9]{32}$/.test(entry))).toBe(true);
+      for (const entry of entries) {
+        const stat = await fs.stat(path.join(root, entry));
+        expect(stat.isDirectory()).toBe(true);
+        expect(stat.mode & 0o777).toBe(0o700);
+      }
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses workspace access without a Termix actor", async () => {
+    const mock: MockPluginContext = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      dataDir: await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-anon-")),
+    });
+    await expect(createGitService(mock.ctx).listLocalRepositories()).rejects.toMatchObject({ code: "actor_required" });
   });
 });
