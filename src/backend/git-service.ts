@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import type { PluginContext, PluginProcessHandle } from "@termix-ssh/plugin-sdk/backend";
 
 const MAX_OUTPUT_BYTES = 256 * 1024;
@@ -82,29 +83,56 @@ function safeOutput(value: string, token: string | undefined): string {
 
 export function createGitService(ctx: PluginContext): GitService {
   const token = process.env.GITHUB_TOKEN?.trim() || undefined;
-  let workspacePromise: Promise<string> | undefined;
+  const workspacePromises = new Map<string, Promise<string>>();
 
 
   const workspace = async (): Promise<string> => {
-    workspacePromise ??= (async () => {
-      const dataDir = await ctx.files.dataDir();
-      await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
-      const dataRoot = await fs.realpath(dataDir);
-      const rootCandidate = path.join(dataRoot, "repositories");
-      await fs.mkdir(rootCandidate, { recursive: true, mode: 0o700 });
-      const rootStat = await fs.lstat(rootCandidate);
-      if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
-        throw new GitServiceError("The managed workspace root must be a real directory.", "workspace_violation");
-      }
-      await fs.chmod(rootCandidate, 0o700);
-      const root = await fs.realpath(rootCandidate);
-      const relative = path.relative(dataRoot, root);
-      if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
-        throw new GitServiceError("The managed workspace root escaped plugin storage.", "workspace_violation");
-      }
-      return root;
-    })();
-    return workspacePromise;
+    const actor = ctx.currentActor();
+    if (!actor || !actor.trim()) {
+      throw new GitServiceError("A signed-in Termix user is required to access a repository workspace.", "actor_required");
+    }
+    const workspaceKey = createHash("sha256").update(actor).digest("hex").slice(0, 32);
+    let pending = workspacePromises.get(workspaceKey);
+    if (!pending) {
+      pending = (async () => {
+        const dataDir = await ctx.files.dataDir();
+        await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
+        const dataRoot = await fs.realpath(dataDir);
+        const rootCandidate = path.join(dataRoot, "repositories");
+        await fs.mkdir(rootCandidate, { recursive: true, mode: 0o700 });
+        const rootStat = await fs.lstat(rootCandidate);
+        if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+          throw new GitServiceError("The managed workspace root must be a real directory.", "workspace_violation");
+        }
+        await fs.chmod(rootCandidate, 0o700);
+        const root = await fs.realpath(rootCandidate);
+        const rootRelative = path.relative(dataRoot, root);
+        if (!rootRelative || rootRelative.startsWith("..") || path.isAbsolute(rootRelative)) {
+          throw new GitServiceError("The managed workspace root escaped plugin storage.", "workspace_violation");
+        }
+
+        const userCandidate = path.join(root, workspaceKey);
+        await fs.mkdir(userCandidate, { recursive: true, mode: 0o700 });
+        const userStat = await fs.lstat(userCandidate);
+        if (!userStat.isDirectory() || userStat.isSymbolicLink()) {
+          throw new GitServiceError("The user workspace must be a real directory.", "workspace_violation");
+        }
+        await fs.chmod(userCandidate, 0o700);
+        const userRoot = await fs.realpath(userCandidate);
+        const userRelative = path.relative(root, userRoot);
+        if (userRelative !== workspaceKey || path.isAbsolute(userRelative)) {
+          throw new GitServiceError("The user workspace escaped the managed workspace root.", "workspace_violation");
+        }
+        return userRoot;
+      })();
+      workspacePromises.set(workspaceKey, pending);
+    }
+    try {
+      return await pending;
+    } catch (error) {
+      workspacePromises.delete(workspaceKey);
+      throw error;
+    }
   };
 
   let activeProcesses = 0;
