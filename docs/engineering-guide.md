@@ -55,7 +55,7 @@ docker/
 - Initial workspace is shared across users with `gh-auth.use` (admin-only by default); mutation requires admin-only `gh-auth.manage`.
 - Do not claim per-user isolation until it is implemented.
 - Routes enforce Termix RBAC; Operations enforce declared permission and risk.
-- The plugin backend runs in a separate Node process, but SDK capabilities are not a substitute for OS/container isolation.
+- Termix plugins run in-process and are not OS-sandboxed. process.env is shared with other backend plugins; a deployment environment secret is not isolated to this plugin. Treat all installed backend plugins as trusted code.
 
 ## Termix Operations
 
