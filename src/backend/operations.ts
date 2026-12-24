@@ -1,5 +1,5 @@
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
-import type { GitService } from "./git-service.js";
+import { parseRepositoryIdentifier, validateRepositoryRelativePath, type GitService } from "./git-service.js";
 
 function repositoryInput(input: Record<string, unknown>): string {
   return typeof input.repository === "string" ? input.repository : "";
@@ -69,7 +69,14 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   });
 
   ctx.operations.register("gh-auth.write-file", {
-    describe: (input) => "Would write " + String(input.path ?? "a file") + " in " + String(input.repository ?? "the selected repository") + ".",
+    describe: (input) => {
+      const repository = parseRepositoryIdentifier(repositoryInput(input)).identifier;
+      const filePath = validateRepositoryRelativePath(input.path);
+      if (typeof input.content !== "string" || Buffer.byteLength(input.content, "utf8") > 1024 * 1024) {
+        throw new Error("File content must be text and no larger than 1 MiB.");
+      }
+      return "Would write " + filePath + " in " + repository + ".";
+    },
     run: async (input, context) => {
       if (typeof input.content !== "string") throw new Error("File content must be text.");
       const result = await service.writeFile(repositoryInput(input), String(input.path ?? ""), input.content, context.signal);
