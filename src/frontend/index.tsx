@@ -38,6 +38,7 @@ function createTab(app: TermixApp) {
     const [loading, setLoading] = useState(false);
     const [cloning, setCloning] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
+    const [canManage, setCanManage] = useState(false);
     const [inspection, setInspection] = useState<RepositoryInspection | null>(null);
     const [inspecting, setInspecting] = useState<string | null>(null);
     const [inspectionError, setInspectionError] = useState("");
@@ -68,6 +69,16 @@ function createTab(app: TermixApp) {
     useEffect(() => {
       if (isVisible) void load();
     }, [isVisible, load]);
+
+    useEffect(() => {
+      let active = true;
+      void app.hasPermission("manage").then((allowed) => {
+        if (active) setCanManage(allowed);
+      }).catch(() => {
+        if (active) setCanManage(false);
+      });
+      return () => { active = false; };
+    }, [app]);
 
     const clone = async (repository: string) => {
       setCloning(repository);
@@ -201,10 +212,12 @@ function createTab(app: TermixApp) {
                       <p className="font-mono text-sm">{repo.nameWithOwner}</p>
                       {repo.description && <p className="truncate text-xs text-muted-foreground">{repo.description}</p>}
                     </div>
-                    <button type="button" disabled={Boolean(cloning) || localNames.has(repo.nameWithOwner)} onClick={() => void clone(repo.nameWithOwner)} className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-2 py-1 text-xs disabled:opacity-50">
-                      <Download className="h-3.5 w-3.5" />
-                      {localNames.has(repo.nameWithOwner) ? t("tab.cloned") : cloning === repo.nameWithOwner ? t("tab.cloning") : t("tab.clone")}
-                    </button>
+                    {canManage ? (
+                      <button type="button" disabled={Boolean(cloning) || localNames.has(repo.nameWithOwner)} onClick={() => void clone(repo.nameWithOwner)} className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-2 py-1 text-xs disabled:opacity-50">
+                        <Download className="h-3.5 w-3.5" />
+                        {localNames.has(repo.nameWithOwner) ? t("tab.cloned") : cloning === repo.nameWithOwner ? t("tab.cloning") : t("tab.clone")}
+                      </button>
+                    ) : <span className="text-xs text-muted-foreground">{t("tab.manageRequired")}</span>}
                   </li>
                 ))}
               </ul>
