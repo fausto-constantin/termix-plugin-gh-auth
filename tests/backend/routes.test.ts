@@ -73,6 +73,13 @@ describe("GitHub Auth routes", () => {
     expect(handler).toBeDefined();
     expect(typeof handler?.run).toBe("function");
   });
+
+  it("denies workspace access when no Termix actor is present", async () => {
+    mock.setActor(undefined);
+    const result = await request("/repositories");
+    expect(result.status).toBe(401);
+    expect(result.body).toMatchObject({ code: "actor_required" });
+  });
 });
 
 describe("repository identifier validation", () => {
