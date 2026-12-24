@@ -1,15 +1,30 @@
 # Changelog
 
-## Unreleased
-
-### Documentation
-
-- Replaced starter-template guidance with the Termix GitHub Auth product direction.
-- Added PRD, Spec Kit feature specification, implementation plan, task breakdown, architecture, engineering, security, testing, roadmap, and decision-record documentation.
-- Clarified the planned `GITHUB_TOKEN` environment contract and the distinction between specified and implemented capabilities.
-
-## 1.0.0
+## 0.1.0
 
 ### Added
 
-- Initial Termix Plugin Template scaffolding (notes example).
+- Replaced the Hello World notes scaffold with the GitHub Auth plugin identity.
+- Added backend GitHub authentication readiness and repository discovery using GitHub CLI.
+- Added plugin-managed repository workspace and GitHub HTTPS clone.
+- Added typed Termix Operations for repository status, diff, branches, history, checkout, fetch, fast-forward pull, explicit-path commit, and push.
+- Added administrator-level mutation permission and assistant surface declarations.
+- Added connection and repository dashboard with remote discovery and clone UI.
+- Added additive Docker image and Compose override for Git and GitHub CLI.
+- Added backend route, authorization, and repository identifier tests (not executed).
+
+### Security
+
+- Declared `GITHUB_TOKEN` as a secret manifest environment variable.
+- Passed credentials explicitly to authenticated subprocesses and added output redaction.
+- Added workspace path validation, symlink rejection, process output bounds, timeouts, and cancellation.
+- Removed unused starter notes database schema and migrations.
+
+### Documentation
+
+- Added product requirements, Spec Kit, architecture, engineering, security, testing, roadmap, deployment, and decision records.
+- Updated README, AGENTS, and contributor guidance.
+
+### Verification
+
+- Tests, build, typecheck, plugin validation, Docker build, and runtime checks have not been run.
