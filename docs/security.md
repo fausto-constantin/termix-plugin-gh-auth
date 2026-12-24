@@ -50,13 +50,13 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Diff uses `--no-ext-diff` and `--no-textconv`.
 - Repository content and local Git configuration remain untrusted. The current implementation still requires security testing for checkout filters, repository configuration, and unusual Git metadata before production readiness.
 
-## Authorization and shared workspace
+## Authorization and per-user workspace
 
 - `gh-auth.use` allows authentication/read operations and is assigned to administrators by default; administrators may grant it to selected users.
 - `gh-auth.manage` is required for clone, checkout, fetch, pull, commit, and push; it is assigned to administrators by default.
 - Routes enforce Termix RBAC. Operations declare their permission and risk.
 - Assistant availability declarations do not bypass Termix's policy. Unsigned plugin operations may remain disabled for assistant/MCP until an administrator allows them.
-- The initial workspace and GitHub token are shared across users with access. Do not grant `gh-auth.use` to untrusted users. Per-user workspace isolation is future work.
+- Each signed-in Termix actor receives a separate workspace directory derived from a SHA-256 digest of the actor ID. Anonymous/background calls without an actor are denied workspace access.\n- The deployment GitHub token remains shared across users and operations; it is not a per-user GitHub identity.
 
 ## Token permission policy
 
@@ -78,7 +78,7 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] No arbitrary shell, executable, or argv operation.
 - [ ] Git credential helper remains constant and no token-bearing URL/config is written.
 - [ ] Workspace traversal and symlink escape tests pass.
-- [ ] Shared workspace risk is accepted or per-user isolation is implemented.
+- [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
 - [ ] Mutation permissions and host approval behavior are verified.
 - [ ] GitHub remote allowlist is enforced.
 - [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
