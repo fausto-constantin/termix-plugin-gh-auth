@@ -77,6 +77,7 @@ describe(manifest.id + " activate", () => {
     rendered = await renderWithApp(plugin, {
       manifest,
       locales,
+      permissions: ["use", "manage"],
       api: {
         get: vi.fn(async (path: string) => apiGet(path)),
         post,
@@ -93,6 +94,7 @@ describe(manifest.id + " activate", () => {
     rendered = await renderWithApp(plugin, {
       manifest,
       locales,
+      permissions: ["use", "manage"],
       api: {
         get: vi.fn(async (path: string) => apiGet(path)),
         post: vi.fn(async () => { throw new Error("forbidden"); }),
