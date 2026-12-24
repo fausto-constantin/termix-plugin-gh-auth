@@ -107,12 +107,13 @@ export function createGitService(ctx: PluginContext): GitService {
       ...(options.githubAuth && token ? { GH_TOKEN: token, GITHUB_TOKEN: token } : {}),
     };
 
+    const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     let handle: PluginProcessHandle;
     try {
       handle = await ctx.process.run(executable, args, {
         cwd: options.cwd,
         env,
-        timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        timeoutMs,
       });
     } catch (error) {
       const message = safeOutput(error instanceof Error ? error.message : "Could not start the required executable.", token);
@@ -126,6 +127,11 @@ export function createGitService(ctx: PluginContext): GitService {
     let stderr = "";
     let outputBytes = 0;
     let outputExceeded = false;
+    let timedOut = false;
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      handle.kill("SIGKILL");
+    }, Math.max(1, timeoutMs - 25));
     const append = (current: string, chunk: string): string => {
       const bytes = Buffer.from(chunk, "utf8");
       const remaining = Math.max(0, MAX_OUTPUT_BYTES - outputBytes);
@@ -149,9 +155,12 @@ export function createGitService(ctx: PluginContext): GitService {
     } catch (error) {
       throw new GitServiceError(safeOutput(error instanceof Error ? error.message : "Process could not start.", token), "process_failed");
     } finally {
+      clearTimeout(timeoutTimer);
       options.signal?.removeEventListener("abort", abort);
     }
 
+    if (options.signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+    if (timedOut) throw new GitServiceError("Git command exceeded its execution time limit.", "process_timeout");
     if (outputExceeded) throw new GitServiceError("Git command output exceeded the configured safety limit.", "output_limit_exceeded");
     if (exit.code !== 0) {
       const detail = safeOutput(stderr.trim() || stdout.trim(), token);
