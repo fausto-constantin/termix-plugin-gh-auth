@@ -10,6 +10,7 @@ Termix GitHub Auth is a planned integration between Termix, Git, and GitHub CLI.
 - [Architecture and trust boundaries](architecture.md)
 - [Engineering guide](engineering-guide.md)
 - [Security model](security.md)
+- [Deployment guide](deployment.md)
 - [Testing and verification strategy](testing.md)
 - [Delivery roadmap](roadmap.md)
 - [Architecture decision records](decisions/README.md)
