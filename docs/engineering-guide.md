@@ -2,90 +2,73 @@
 
 ## Repository conventions
 
-- Follow the installed `@termix-ssh/plugin-sdk` guide and type declarations.
-- Keep backend, frontend, process, GitHub, Git, workspace, and operation concerns separated.
-- Use ESM imports with the repository's existing TypeScript conventions.
-- Keep frontend text in `locales/en.json`.
-- Every route must have an OpenAPI block and matching `authz.json` authorization entry.
-- Preserve starter-kit sandbox/frame tests unless a documented SDK migration requires otherwise.
+- Follow the installed `@termix-ssh/plugin-sdk` guide and type declarations; the installed SDK is authoritative.
+- Keep the Termix adapter, GitHub CLI integration, Git integration, workspace handling, Operations, routes, and frontend separated.
+- Use ESM imports with `.js` extensions for backend modules.
+- Keep user-facing strings in `locales/en.json`.
+- Every route needs an OpenAPI JSDoc block and matching `authz.json` entry.
+- Preserve Termix frame tests and SDK lifecycle conventions.
 
-## Suggested source layout
+## Current module layout
 
 ```text
-src/
-  backend/
-    index.ts
-    config.ts
-    process/
-      runner.ts
-      errors.ts
-    github/
-      client.ts
-    git/
-      client.ts
-      validation.ts
-    workspace/
-      manager.ts
-      paths.ts
-      locks.ts
-    operations.ts
-    routes.ts
-  frontend/
-    index.tsx
-    components/
+src/backend/
+  index.ts
+  git-service.ts
+  operations.ts
+  routes.ts
+src/frontend/
+  index.tsx
+tests/backend/
+  routes.test.ts
+docker/
+  termix-gh-auth.Dockerfile
+  compose.override.example.yml
 ```
 
-This is a proposed organization. Align exact paths and abstractions with existing repository conventions and SDK constraints before creating files.
+## Process execution
 
-## Process execution rules
+1. Use `ctx.process.run`; do not import Node `child_process`.
+2. The executable is a literal `git` or `gh`.
+3. Build argv in operation-specific functions. Never accept arbitrary argv or shell strings.
+4. Explicitly pass only required environment values; pass the token only for authenticated calls.
+5. Use the process timeout and operation AbortSignal.
+6. Bound combined stdout/stderr and redact credentials.
+7. Normalize spawn, timeout, cancellation, authentication, and non-zero exit errors.
+8. Git's credential helper is a fixed trusted command string passed to Git's helper mechanism; callers cannot change it.
 
-1. Call the SDK process API, not Node's unrestricted `child_process` module.
-2. Fixed executable allowlist: `git` and `gh`.
-3. Construct arguments through operation-specific functions.
-4. Never accept arbitrary argv arrays, shell strings, executable names, or shell scripts from the UI or assistant.
-5. Never enable shell execution.
-6. Explicitly pass only required environment variables; include the token only for operations that need GitHub access.
-7. Bound runtime, output bytes, and concurrency.
-8. Capture exit code and signal; handle spawn failures and cancellation.
-9. Redact secrets from all process output and errors before returning or logging them.
+## Git command rules
 
-## Git command design
+- Use validated repository identifiers, never arbitrary absolute paths.
+- For remote operations, verify the `origin` URL is credential-free GitHub HTTPS.
+- Fetch/pull only `origin`; pull must be fast-forward-only.
+- Push only the current branch and never force.
+- Commits require an explicit list of relative paths and a bounded message.
+- Disable hooks and system/global Git config for plugin commands.
+- Disable external diff and textconv for diff inspection.
+- Do not enable submodule recursion.
 
-Use typed methods such as `status(repo)`, `diff(repo, options)`, `branches(repo)`, and `log(repo, limit)`. Do not build a public `runGit(args)` API that forwards caller-controlled arguments.
+## Workspace and authorization
 
-For GitHub HTTPS authentication, use GitHub CLI's credential helper via a per-invocation Git config or another SDK-compatible, non-persistent mechanism. Verify the exact helper syntax with the installed gh version before implementation. Do not write a token to `.git/config`, global Git config, credential files, remote URLs, or process output.
-
-## GitHub CLI design
-
-Use `GH_TOKEN` as the primary GitHub CLI token environment variable. Pass `GITHUB_TOKEN` only if compatibility with a specific CLI or operation requires it. Avoid `gh auth login --with-token` if it would persist credentials in the plugin workspace. Prefer stateless environment-based authentication.
-
-## Workspace rules
-
-- Use the SDK's plugin-owned data directory.
-- Derive repository paths from validated identifiers or internal IDs.
-- Resolve real paths and enforce containment under the canonical workspace root.
-- Reject path traversal, absolute paths, and symlink escapes.
-- Do not follow caller-controlled symlinks.
-- Apply per-user ownership checks before every operation.
-- Lock mutating operations per repository.
-- Define disk quotas, cleanup, and retention policy before production release.
+- Use `ctx.files.dataDir()` and the declared `files:own` capability.
+- Resolve canonical paths and reject symlink roots and traversal.
+- Initial workspace is shared across users with `gh-auth.use`; mutation requires admin-only `gh-auth.manage`.
+- Do not claim per-user isolation until it is implemented.
+- Routes enforce Termix RBAC; Operations enforce declared permission and risk.
+- The plugin backend runs in a separate Node process, but SDK capabilities are not a substitute for OS/container isolation.
 
 ## Termix Operations
 
-Every operation must be declared in `manifest.json` and registered in backend code. Keep operation IDs stable and namespaced by the plugin ID. Use separate read and change risks. The exact permission and approval behavior must follow the installed SDK guide and host behavior; do not assume that declaring a change risk alone guarantees human approval.
+Every action must be declared in `manifest.json` and registered exactly once. Keep IDs stable and namespaced. Use `read` for inspection and `change` for repository mutations. Assistant/MCP surfaces are opt-in and remain subject to Termix administrator policy. Handlers must honor their `AbortSignal`.
 
-## API and frontend
+## Frontend and API
 
-- Route handlers must enforce Termix RBAC and validate inputs again.
-- Return typed, bounded DTOs; never return raw environment or process objects.
-- Do not expose token presence as a secret-bearing value; a boolean readiness state is acceptable.
-- Use localized strings for every user-facing message.
-- Preserve frame restrictions and test helpers.
+- The frontend calls plugin routes only.
+- Return safe DTOs, never process objects, environment variables, or credentials.
+- Validate inputs again in the backend even if the manifest has a pattern.
+- Use localized text for all user-visible messages.
+- Route handlers must have OpenAPI blocks and authz entries.
 
-## Error handling
+## Verification
 
-Map low-level errors into stable categories. Keep detailed diagnostics server-side only after redaction. Avoid returning raw stderr to the browser; provide a concise summary and safe diagnostic identifier.
-
-## Documentation maintenance
-
-When behavior changes, update the PRD/spec as needed, engineering guide, security model, testing strategy, roadmap, README, changelog, and AGENTS. Mark a task complete only when the corresponding code exists and has been reviewed.
+Do not run tests, builds, typechecks, lint/format, plugin validation, Docker validation, runtime debugging, CI/CD, or deployments until the project owner authorizes the verification phase. Never report an unrun check as passed.
