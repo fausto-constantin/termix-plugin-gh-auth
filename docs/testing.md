@@ -11,7 +11,7 @@ This document defines required verification. It does not assert that any checks 
 - `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, repository inspection, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
 
-These tests have been authored but **not executed**. Per-user workspace separation, hashed directory names, restrictive permissions, actorless denial, and Git worktree redirection now have dedicated tests. Workspace symlink/path confinement, process timeout/cancellation, workspace symlink confinement, clone cleanup, remote allowlisting, filter rejection, Git mutations, and broader authorization denial still need expanded coverage. The concurrency cap and process output limit now have authored tests.
+These tests have been authored but **not executed**. Per-user workspace separation, hashed directory names, restrictive permissions, actorless denial, and Git worktree redirection now have dedicated tests. Workspace symlink/path confinement, process timeout/cancellation, workspace symlink confinement, clone cleanup, remote allowlisting, filter rejection, Git mutations, and broader authorization denial still need expanded coverage. Working-tree read/write, size-limit, and file-symlink tests have been authored but not executed. The concurrency cap and process output limit now have authored tests.
 
 ## Test layers
 
