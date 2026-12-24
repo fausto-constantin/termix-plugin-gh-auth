@@ -83,12 +83,20 @@ describe("per-user repository workspace isolation", () => {
       const service = createGitService(mock.ctx);
 
       const alice = await service.listLocalRepositories();
+      expect(alice).toEqual([]);
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const aliceKey = (await fs.readdir(root))[0];
+      const aliceRepository = path.join(root, aliceKey, "octocat__hello-world");
+      await fs.mkdir(path.join(aliceRepository, ".git"), { recursive: true });
+
       mock.setActor("bob");
       const bob = await service.listLocalRepositories();
-
-      expect(alice).toEqual([]);
       expect(bob).toEqual([]);
-      const root = await fs.realpath(path.join(dataDir, "repositories"));
+
+      mock.setActor("alice");
+      const aliceAgain = await service.listLocalRepositories();
+      expect(aliceAgain).toEqual([{ repository: "octocat/hello-world", path: "octocat__hello-world" }]);
+
       const entries = await fs.readdir(root);
       expect(entries).toHaveLength(2);
       expect(entries[0]).not.toBe(entries[1]);
