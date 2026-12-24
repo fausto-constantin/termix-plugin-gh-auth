@@ -8,7 +8,7 @@ This document defines required verification. It does not assert that any checks 
 
 - `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission risk mapping, and repository identifier validation.
 - `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding and token redaction from process errors.
-- `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, clone API flow, and clone error state.
+- `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, repository inspection, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
 
 These tests have been authored but **not executed**. Per-user workspace separation, hashed directory names, restrictive permissions, and actorless denial now have dedicated tests. Workspace symlink/path confinement, process timeout/cancellation, the four-process concurrency cap, clone cleanup, remote allowlisting, filter rejection, Git mutations, and broader authorization denial still need expanded coverage.
@@ -43,7 +43,7 @@ Use the Termix SDK test context and mocked process adapter where possible:
 
 - Every route requires the declared permission.
 - Every request validates its body and query parameters.
-- Every route has an OpenAPI block and an authz.json entry.
+- Every route has an OpenAPI block and an authz.json entry, including the repository inspection endpoint.
 - Error responses are stable and do not expose stderr or secrets.
 - Large response payloads are bounded.
 
