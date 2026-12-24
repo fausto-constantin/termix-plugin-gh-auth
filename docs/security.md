@@ -8,7 +8,7 @@ Protect the GitHub credential, constrain Git operations, confine repository path
 
 Assets include the GitHub token, source code and uncommitted changes, repository metadata, plugin workspace, and Termix user permissions.
 
-Termix API 2 runs plugin backend code in a separate Node process and applies declared capability checks to SDK APIs. The SDK guide explicitly warns that this is not a general-purpose security sandbox; capabilities are an auditable contract, not a substitute for code review, container isolation, and trusted plugin provenance.
+Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capabilities are an auditable SDK contract, not a security barrier against arbitrary plugin code. Every trusted backend plugin in the same Termix instance can read process.env, including GITHUB_TOKEN. Therefore all installed backend plugins are inside this credential's trust boundary. Use only trusted plugins in that instance, or move the credential to a separately isolated broker/Termix deployment.
 
 ## Secret handling
 
