@@ -35,7 +35,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Store repositories only below `ctx.files.dataDir()/repositories`.
 - Derive destination names from validated owner/name identifiers.
 - Reject absolute paths, traversal, and symlinked repository roots.
-- Resolve canonical paths before operating on a repository. Verify Git's reported worktree root and absolute Git metadata directory on every repository access to reject `core.worktree` redirection.
+- Resolve canonical paths before operating on a repository. Verify Git's reported worktree root, absolute Git metadata directory, and common Git directory on every repository access; reject worktree/common-directory redirection and external Git object alternates.
 - Clone only to a destination that does not already exist.
 - Restrict working-tree file reads/writes and commit paths to validated repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters. File reads accept valid UTF-8 regular files only, reject symlinks with `O_NOFOLLOW`, and are capped at 1 MiB. File writes are UTF-8 text, capped at 1 MiB, reject symlink paths, use a same-directory temporary file plus atomic rename, and share the actor-scoped per-repository mutation lock. File deletion is limited to one regular working-tree file, rejects directories and symlinks, and is a destructive-risk operation requiring manage permission and host approval.
 - The `gh-auth.write-file` content input is typed as an SDK `secret`, so Termix redacts file contents from stored/displayed operation history. The approval description contains only the validated repository and path, never file contents.
@@ -79,7 +79,7 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Redaction tests cover stdout, stderr, and process-start errors.
 - [ ] No arbitrary shell, executable, or argv operation.
 - [ ] Git credential helper remains constant and no token-bearing URL/config is written.
-- [ ] Workspace traversal and symlink escape tests pass.
+- [ ] Workspace traversal and symlink escape tests pass.\n- [ ] Git common-directory redirection and external object alternates are rejected.
 - [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
 - [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
 - [ ] Mutation permissions and host approval behavior are verified, including destructive-risk single-file deletion.
