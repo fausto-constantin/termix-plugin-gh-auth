@@ -413,6 +413,36 @@
             "mobile": false,
             "cli": false
           }
+        },
+        {
+          "id": "gh-auth.create-branch",
+          "titleKey": "operations.createBranch.title",
+          "descriptionKey": "operations.createBranch.description",
+          "icon": "GitBranchPlus",
+          "scope": "server",
+          "risk": "change",
+          "permission": "manage",
+          "dryRun": "describe",
+          "timeoutMs": 30000,
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "branch",
+              "type": "string",
+              "labelKey": "operations.branch.label",
+              "required": true,
+              "pattern": "^(?!-)(?!\\\\.)(?!.*\\\\.\\\\.)(?!.*\\\\/\\\\/)[A-Za-z0-9._/-]{1,128}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
         }
       ]
     }
