@@ -443,6 +443,40 @@
           "surfaces": {
             "assistant": true
           }
+        },
+        {
+          "id": "gh-auth.delete-file",
+          "titleKey": "operations.deleteFile.title",
+          "descriptionKey": "operations.deleteFile.description",
+          "icon": "FileX",
+          "scope": "server",
+          "risk": "destructive",
+          "permission": "manage",
+          "dryRun": "describe",
+          "timeoutMs": 30000,
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "labelKey": "operations.filePath.label",
+              "required": true
+            }
+          ],
+          "surfaces": {
+            "assistant": true,
+            "mcp": false,
+            "palette": false,
+            "automations": false,
+            "mobile": false,
+            "cli": false
+          }
         }
       ]
     }
