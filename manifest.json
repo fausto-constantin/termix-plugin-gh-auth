@@ -59,6 +59,14 @@
           "admin",
           "user"
         ]
+      },
+      {
+        "name": "manage",
+        "titleKey": "permissions.manage.title",
+        "descriptionKey": "permissions.manage.description",
+        "defaultRoles": [
+          "admin"
+        ]
       }
     ],
     "operations": {
@@ -113,7 +121,7 @@
           "icon": "Download",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "dryRun": "describe",
           "exclusive": true,
           "timeoutMs": 180000,
@@ -224,7 +232,7 @@
           "descriptionKey": "operations.checkout.description",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "inputs": [
             {
               "key": "repository",
@@ -251,7 +259,7 @@
           "descriptionKey": "operations.fetch.description",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "inputs": [
             {
               "key": "repository",
@@ -271,7 +279,7 @@
           "descriptionKey": "operations.pull.description",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "inputs": [
             {
               "key": "repository",
@@ -291,7 +299,7 @@
           "descriptionKey": "operations.commit.description",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "inputs": [
             {
               "key": "repository",
@@ -306,6 +314,13 @@
               "labelKey": "operations.commitMessage.label",
               "required": true,
               "max": 500
+            },
+            {
+              "key": "paths",
+              "type": "textarea",
+              "labelKey": "operations.commitPaths.label",
+              "descriptionKey": "operations.commitPaths.description",
+              "required": true
             }
           ],
           "surfaces": {
@@ -318,7 +333,7 @@
           "descriptionKey": "operations.push.description",
           "scope": "server",
           "risk": "change",
-          "permission": "use",
+          "permission": "manage",
           "inputs": [
             {
               "key": "repository",
