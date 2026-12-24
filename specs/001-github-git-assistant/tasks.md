@@ -41,7 +41,8 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T037 Add per-repository mutation locks and operation conflict handling.
 - [ ] T038 Add Git adapter tests for success, failure, timeout, malformed input, and path attacks.
 
-- [x] T039 Implement bounded committed text-file reads for assistant context with repository-relative path validation.
+- [x] T039 Implement bounded working-tree text-file reads for assistant context with repository-relative path and symlink validation.
+- [x] T046 Implement atomic, 1 MiB-bounded text-file writes for the assistant with per-user workspace containment and change-risk authorization.
 
 ## Phase 4 — Termix operations and routes
 
