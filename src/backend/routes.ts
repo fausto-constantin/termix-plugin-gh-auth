@@ -1,6 +1,6 @@
 import type { Request, Response, Router } from "express";
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
-import { GitServiceError, type GitService } from "./git-service.js";
+import { GitServiceError, parseRepositoryIdentifier, type GitService } from "./git-service.js";
 
 function sendError(res: Response, error: unknown): void {
   if (error instanceof GitServiceError) {
@@ -89,9 +89,11 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
    *         description: Invalid repository identifier
    */
   router.post("/repositories/clone", ctx.rbac.require("manage") as never, async (req: Request, res: Response) => {
-    const repository = typeof req.body?.repository === "string" ? req.body.repository.trim() : "";
-    if (!/^[A-Za-z0-9_.-]{1,39}\\/[A-Za-z0-9_.-]{1,100}$/.test(repository)) {
-      res.status(400).json({ error: "repository must use owner/name format", code: "invalid_input" });
+    let repository: string;
+    try {
+      repository = parseRepositoryIdentifier(req.body?.repository).identifier;
+    } catch {
+      res.status(400).json({ error: "repository must use a valid owner/name identifier", code: "invalid_input" });
       return;
     }
     try {
