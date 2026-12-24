@@ -121,6 +121,39 @@ describe("GitHub process credential handling", () => {
     await expect(pending).rejects.toMatchObject({ code: "cancelled" });
   });
 
+  it("kills a child process at the operation timeout and reports a timeout", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    vi.useFakeTimers();
+    try {
+      let finish!: (value: { code: number | null; signal: string | null }) => void;
+      const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => { finish = resolve; });
+      const kill = vi.fn();
+      const handle: PluginProcessHandle = {
+        pid: 789,
+        onStdout: () => {},
+        onStderr: () => {},
+        exited,
+        kill,
+      };
+      const processRun = vi.fn(async () => handle);
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        process: { run: processRun },
+      });
+      const pending = createGitService(mock.ctx).authStatus();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(kill).toHaveBeenCalledWith("SIGKILL");
+      finish({ code: null, signal: "SIGKILL" });
+      const result = await pending;
+      expect(result.authenticated).toBe(false);
+      expect(result.error).toContain("time limit");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects child process output beyond the configured byte limit", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const processRun = vi.fn(async () => createHandle("x".repeat(300 * 1024)));
