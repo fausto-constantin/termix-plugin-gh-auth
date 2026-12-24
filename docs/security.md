@@ -2,109 +2,87 @@
 
 ## Security objectives
 
-Protect the GitHub credential, prevent arbitrary code execution, confine repository access, enforce Termix authorization, and make agent-accessible actions narrow and auditable.
+Protect the GitHub credential, constrain Git operations, confine repository paths, enforce Termix authorization, and expose only narrow assistant-capable Operations.
 
-## Assets
+## Assets and trust model
 
-- GitHub personal/fine-grained access token.
-- Source code and uncommitted repository contents.
-- GitHub repository metadata.
-- Termix user identity and permission context.
-- Plugin workspace and local Git metadata.
+Assets include the GitHub token, source code and uncommitted changes, repository metadata, plugin workspace, and Termix user permissions.
 
-## Threat actors and misuse cases
+Termix API 2 runs plugin backend code in a separate Node process and applies declared capability checks to SDK APIs. The SDK guide explicitly warns that this is not a general-purpose security sandbox; capabilities are an auditable contract, not a substitute for code review, container isolation, and trusted plugin provenance.
 
-- A user attempts to access another user's repository.
-- An assistant supplies malicious repository names, branch names, commit messages, or paths.
-- A malicious repository contains symlinks or crafted Git metadata.
-- A remote response or process stderr contains credential material.
-- A caller attempts to turn the plugin into an arbitrary shell.
-- Concurrent operations corrupt a working tree.
-- A compromised plugin or host environment reads the deployment token.
+## Secret handling
 
-## Required controls
+- Declare `GITHUB_TOKEN` as a secret manifest environment variable.
+- Keep it backend-only; never return it in routes, operation data, logs, UI, or telemetry.
+- Pass it explicitly as `GH_TOKEN` and, for compatibility, `GITHUB_TOKEN` only to subprocesses that need GitHub access.
+- Never put the token in Git remote URLs, command-line arguments, Docker build arguments, Git configuration files, credential files, or source control.
+- Redact the exact configured token and common authorization-header forms from subprocess output.
+- Use a fine-grained token restricted to only required repositories and permissions. Validate the exact permission set in runtime verification before production.
+- Document rotation and revocation.
 
-### Secret handling
+## Process boundary
 
-- Declare `GITHUB_TOKEN` as a secret in the plugin manifest.
-- Keep the token backend-only.
-- Pass it explicitly to the smallest possible subprocess environment.
-- Prefer `GH_TOKEN` for GitHub CLI.
-- Never write the token into Git remotes, `.git/config`, global configuration, credential files, logs, errors, API responses, telemetry, or frontend state.
-- Redact the exact token and common authorization header forms from stdout/stderr and exceptions.
-- Document token rotation and revocation.
+- Use `ctx.process.run` with fixed executable names `git` and `gh`.
+- Use fixed, operation-specific argv builders. Never accept arbitrary executables or caller-supplied argv.
+- Do not invoke a shell directly. Git's credential-helper protocol interprets a fixed, plugin-owned helper command (`gh auth git-credential`); the helper text is constant and cannot be influenced by users or repository data.
+- Disable system/global Git configuration, disable repository hooks for plugin-invoked commands, and disable external diff/textconv.
+- Apply process timeouts, bounded combined stdout/stderr, and cancellation.
+- Treat all process output as untrusted and redact before returning it.
+- Fail safely when binaries or credentials are unavailable.
 
-### Process boundary
+## Filesystem boundary
 
-- Use the Termix SDK process API and required manifest capability.
-- Allow only fixed `git` and `gh` executables.
-- Use argv arrays; no shell, eval, command concatenation, or user-controlled executable.
-- Construct commands through operation-specific methods.
-- Apply timeout, output caps, concurrency limits, and cancellation.
-- Treat subprocess output as untrusted.
-- Fail closed when process capability or binaries are unavailable.
+- Store repositories only below `ctx.files.dataDir()/repositories`.
+- Derive destination names from validated owner/name identifiers.
+- Reject absolute paths, traversal, and symlinked repository roots.
+- Resolve canonical paths before operating on a repository.
+- Clone only to a destination that does not already exist.
+- Restrict commit paths to explicitly supplied repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters.
 
-### Filesystem boundary
+## Git transport and repository content
 
-- Use plugin-owned data storage only.
-- Resolve canonical paths and verify containment before each operation.
-- Reject absolute paths, traversal, and symlink escapes.
-- Do not allow repository selection by arbitrary absolute path.
-- Ensure clone destination cannot overwrite existing data.
-- Apply ownership checks and per-repository mutation locks.
+- Accept GitHub HTTPS origin remotes only; reject credentials, non-GitHub hosts, ports, and unexpected URL paths.
+- Use the fixed GitHub CLI credential helper for authenticated Git transport.
+- Fetch only `origin`; pull uses `--ff-only`; push never uses force options.
+- Do not recurse submodules.
+- Disable hooks for plugin-invoked Git commands.
+- Disable system/global Git config to avoid inheriting untrusted credential helpers or external commands.
+- Diff uses `--no-ext-diff` and `--no-textconv`.
+- Repository content and local Git configuration remain untrusted. The current implementation still requires security testing for checkout filters, repository configuration, and unusual Git metadata before production readiness.
 
-### Authorization boundary
+## Authorization and shared workspace
 
-- Declare permissions in the manifest.
-- Enforce route RBAC for every route.
-- Register only declared operations.
-- Separate read and change operations and classify risk correctly.
-- Apply host approval policy to changes where supported.
-- Do not treat assistant intent as authorization.
-- Prevent cross-user repository access unless an explicit shared access model is approved.
-
-### Git transport boundary
-
-- Restrict remote hosts to approved GitHub domains.
-- Validate owner/repository identifiers.
-- Do not accept arbitrary remote URLs by default.
-- Disallow force push and destructive options in the first release.
-- Review submodule behavior, hooks, filters, and other repository-controlled execution surfaces before enabling operations that could trigger them.
-
-## Git repository content risks
-
-Git repositories can contain hooks, filters, submodules, symlinks, and configuration that affect local behavior. The implementation must avoid executing repository-controlled hooks or filters as a side effect of ordinary inspection. Clone and checkout behavior must be reviewed for submodule recursion, smudge/clean filters, and other code-execution surfaces. Do not enable recursive submodules or arbitrary hook execution in the initial release without a separate security decision.
+- `gh-auth.use` allows authentication/read operations and is assigned to admin and user roles by default.
+- `gh-auth.manage` is required for clone, checkout, fetch, pull, commit, and push; it is assigned to administrators by default.
+- Routes enforce Termix RBAC. Operations declare their permission and risk.
+- Assistant availability declarations do not bypass Termix's policy. Unsigned plugin operations may remain disabled for assistant/MCP until an administrator allows them.
+- The initial workspace and GitHub token are shared across users with access. Do not grant `gh-auth.use` to untrusted users. Per-user workspace isolation is future work.
 
 ## Token permission policy
 
-Prefer a fine-grained token restricted to the minimum repositories and permissions required. The exact permission set must be validated for:
-- Repository metadata discovery.
-- Git clone/fetch/pull.
-- Git push.
-- Any later PR or issue APIs.
-
-Do not publish a blanket permission recipe until each operation is tested against GitHub's current permission model. Never request organization-wide or administrative permissions unless a separately approved feature requires them.
+Use a fine-grained token scoped to the intended repositories. The required GitHub permissions for repository listing, clone/fetch/pull, and push must be confirmed against GitHub's current API and Git transport behavior. Do not prescribe broad classic-token scopes without a tested need.
 
 ## Operational controls
 
-- Keep the token in a deployment secret manager or protected environment variable.
-- Restrict who can edit deployment environment variables.
-- Rotate and revoke tokens when administrators or systems change.
+- Store the token in a deployment secret manager or protected environment.
+- Restrict who can edit deployment secrets.
+- Rotate/revoke credentials after exposure or administrator changes.
 - Pin and update the custom runtime image through a controlled process.
-- Keep Git and GitHub CLI versions current.
-- Do not include secrets in support bundles or issue reports.
+- Protect backups of the Termix data volume; they contain source code and repository metadata.
+- Do not include process environments or raw authorization headers in support bundles.
 
 ## Security acceptance checklist
 
-- [ ] Secret never reaches frontend or operation output.
-- [ ] Secret redaction tested against stdout, stderr, and thrown errors.
-- [ ] No shell execution or arbitrary executable selection.
+- [ ] Token absent from frontend, route responses, operation results, logs, and persisted files.
+- [ ] Redaction tests cover stdout, stderr, and process-start errors.
+- [ ] No arbitrary shell, executable, or argv operation.
+- [ ] Git credential helper remains constant and no token-bearing URL/config is written.
 - [ ] Workspace traversal and symlink escape tests pass.
-- [ ] Cross-user access tests pass.
-- [ ] Mutations are permission-gated and risk-classified.
-- [ ] GitHub remote allowlist enforced.
-- [ ] Repository hooks/filters/submodule execution behavior reviewed.
-- [ ] Timeouts, output limits, and concurrency limits enforced.
+- [ ] Shared workspace risk is accepted or per-user isolation is implemented.
+- [ ] Mutation permissions and host approval behavior are verified.
+- [ ] GitHub remote allowlist is enforced.
+- [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
+- [ ] Timeout, cancellation, output limit, and concurrency tests pass.
 - [ ] Missing token/binary and invalid-token paths fail safely.
 
-A security review and owner-authorized test phase are mandatory before production test readiness.
+Security review and owner-authorized verification are mandatory before production test readiness.
