@@ -463,6 +463,7 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async writeFile(identifier, filePath, content, signal) {
+      return withRepositoryLock(identifier, async () => {
       if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
       const safePath = validateRepositoryRelativePath(filePath);
       if (typeof content !== "string" || content.includes(String.fromCharCode(0))) {
@@ -514,6 +515,7 @@ export function createGitService(ctx: PluginContext): GitService {
         throw new GitServiceError("The repository file could not be written safely.", "file_write_failed");
       }
       return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, bytes };
+      });
     },
 
     async repositoryBranches(identifier, signal) {
