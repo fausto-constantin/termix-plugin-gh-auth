@@ -63,8 +63,8 @@ function createTab(app: TermixApp) {
       setCloning(repository);
       setNotice("");
       try {
-        const { data } = await app.api.post<{ summary?: string; status?: string; approvalId?: string }>("/repositories/clone", { repository });
-        setNotice(data.approvalId ? t("tab.clonePending") : data.summary ?? t("tab.cloneComplete"));
+        const { data } = await app.api.post<{ summary?: string; status?: string; approvalId?: string; error?: string }>("/repositories/clone", { repository });
+        setNotice(data.approvalId ? t("tab.clonePending") : data.error ?? data.summary ?? t("tab.cloneComplete"));
         await load();
       } catch {
         setNotice(t("tab.cloneError"));
