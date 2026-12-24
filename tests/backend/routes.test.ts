@@ -64,11 +64,11 @@ describe("GitHub Auth routes", () => {
     expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
     expect(declared).toHaveLength(13);
     for (const action of manifest.contributes?.operations?.actions ?? []) {
-      expect(action.risk === "change" ? action.permission : action.permission).toBe(action.risk === "change" ? "manage" : "use");
+      expect(action.permission).toBe(action.risk === "change" ? "manage" : "use");
     }
   });
 
-  it("registers the clone route through the operation boundary", async () => {
+  it("registers the clone operation handler", async () => {
     const handler = mock.operationHandlers.get("gh-auth.clone-repository");
     expect(handler).toBeDefined();
     expect(typeof handler?.run).toBe("function");
