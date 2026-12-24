@@ -55,7 +55,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 ## 6. Product principles
 
 - **Least privilege:** each operation does one well-defined thing.
-- **Secret isolation:** credentials never reach browser state or user-visible output.
+- **Secret handling:** credentials never reach browser state or user-visible output; all installed backend plugins remain inside the Termix process trust boundary.
 - **Explicit mutation:** writes are separately classified from reads.
 - **Safe defaults:** no destructive operations in the first release.
 - **Traceability:** operation inputs and outcomes are understandable and auditable without recording secrets.
@@ -68,13 +68,13 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 | --- | --- | --- |
 | FR-001 | Read `GITHUB_TOKEN` only in the backend process and treat it as a secret. | P0 |
 | FR-002 | Report missing configuration and authentication readiness without disclosing the token. | P0 |
-| FR-003 | Execute only fixed `git` and `gh` binaries using validated argv; never invoke a shell. | P0 |
+| FR-003 | Execute only fixed `git` and `gh` binaries using validated argv; the plugin never invokes a shell directly (Git's credential helper is a fixed, plugin-owned helper). | P0 |
 | FR-004 | Pass credentials explicitly to subprocesses as `GH_TOKEN` and compatible `GITHUB_TOKEN` where required. | P0 |
 | FR-005 | Store managed repositories beneath a plugin-owned data directory. | P0 |
 | FR-006 | Reject paths that escape the managed workspace, including symlink-based escapes. | P0 |
 | FR-007 | Provide typed read operations for authentication, repository discovery, status, bounded diffs, working-tree text-file reads/writes, branches, and history. | P0 |
 | FR-008 | Provide an approved clone workflow restricted to supported GitHub remotes. | P0 |
-| FR-009 | Provide separately permissioned mutation operations for checkout, fetch/pull, commit, and push. | P1 |
+| FR-009 | Provide separately permissioned mutation operations for working-tree file writes, checkout, fetch/pull, commit, and push. | P1 |
 | FR-010 | Expose declared operations to Termix surfaces, including AI assistant when supported/enabled by host policy. | P0 |
 | FR-011 | Bound subprocess timeout, stdout/stderr size, and concurrent work. | P0 |
 | FR-012 | Redact credentials from process output, errors, and logs. | P0 |
