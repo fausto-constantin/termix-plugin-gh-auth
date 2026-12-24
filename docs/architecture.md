@@ -75,7 +75,7 @@ Termix loads plugin backend code in-process. There is no plugin OS sandbox: capa
 - Never pass user input as an executable name or raw argv list.
 - Never invoke a shell directly.
 - GitHub CLI's credential helper is a fixed, trusted helper string interpreted by Git's credential-helper mechanism. No caller-supplied helper or shell text is accepted.
-- Disable system/global Git config and repository hooks for plugin-managed Git invocations.
+- Disable system/global Git config, hooks, askpass, and pagers; reject repository-local external filters, transport overrides, and worktree redirection.
 - Apply timeouts, output limits, and AbortSignal cancellation.
 - Redact the configured token and authorization headers from returned process output.
 
