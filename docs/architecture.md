@@ -65,7 +65,7 @@ All actions declare assistant availability. Termix host policy and administrator
 5. **User/assistant to operation:** Termix permission and risk policies gate each operation.
 6. **Frontend to backend:** only safe JSON DTOs cross the route boundary; no token or raw process environment is returned.
 
-Termix API 2 runs a plugin backend in a separate Node process and checks declared capabilities at SDK boundaries. This is not a substitute for operating-system/container isolation or a guarantee that arbitrary plugin code is safe. Keep code review and deployment isolation in the threat model.
+Termix loads plugin backend code in-process. There is no plugin OS sandbox: capabilities are an auditable SDK contract, not a barrier against arbitrary plugin code. Any trusted plugin in the same Termix process can read process.env, including GITHUB_TOKEN. Treat all installed backend plugins as part of the credential trust boundary; use a dedicated Termix instance or a separate credential broker if that trust model is unacceptable.
 
 ## 6. Process execution contract
 
