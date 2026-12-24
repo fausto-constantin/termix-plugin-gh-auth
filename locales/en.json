@@ -67,7 +67,7 @@
       "description": "Read the working tree and branch status for a managed repository."
     },
     "diff": {
-      "title": "Read repository diff summary",
+      "title": "Read repository diff",
       "description": "Read the bounded working-tree patch for a managed repository (up to the process output limit)."
     },
     "branches": {
