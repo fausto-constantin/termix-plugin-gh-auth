@@ -1,0 +1,103 @@
+# Test and Verification Strategy
+
+## Policy
+
+This document defines required verification. It does not assert that any checks have run. The project owner must explicitly authorize the verification phase before tests, builds, typechecks, lint/format checks, Docker validation, runtime debugging, CI/CD, or deployment are executed.
+
+## Test layers
+
+### Unit tests
+
+- Configuration parsing and missing-token state.
+- GitHub and Git argument builders.
+- Repository and branch input validation.
+- Workspace canonicalization and path containment.
+- Symlink traversal rejection.
+- Output truncation and token redaction.
+- Process timeout, cancellation, spawn failure, and exit mapping.
+- Per-repository lock behavior.
+
+### Backend integration tests
+
+Use the Termix SDK test context and mocked process adapter where possible:
+- Plugin activation without a configured token.
+- Auth status with successful and failed gh responses.
+- Repository discovery with pagination and malformed output.
+- Clone destination validation.
+- Git status/diff/log/branch operations.
+- Pull/commit/push success and failure paths.
+- Authorization denied for users without permission.
+- Cross-user repository access denied.
+- No route or operation returns a token.
+
+### Route tests
+
+- Every route requires the declared permission.
+- Every request validates its body and query parameters.
+- Every route has an OpenAPI block and an authz.json entry.
+- Error responses are stable and do not expose stderr or secrets.
+- Large response payloads are bounded.
+
+### Operation tests
+
+- Every manifest operation has exactly one registered handler.
+- Inputs are validated even when called by an assistant rather than the UI.
+- Read/change risk is correctly declared.
+- Mutations respect host permission and approval behavior.
+- No operation can invoke arbitrary commands or paths.
+
+### Frontend tests
+
+- Frame restrictions remain satisfied.
+- Missing token, missing binaries, authentication failure, ready, loading, empty, and error states render.
+- Token never appears in DOM, client logs, or API DTOs.
+- User-visible strings are localized.
+
+### Security tests
+
+- Token redaction in stdout, stderr, errors, and structured results.
+- Path traversal and symlink escape.
+- Remote URL allowlist and credential URL rejection.
+- Malicious branch/repository input.
+- No shell metacharacter interpretation.
+- Repository-controlled hooks, filters, and submodule behavior.
+- Output and timeout exhaustion.
+- Concurrent mutation locking.
+
+## Required repository checks
+
+After authorization, execute and record:
+1. `npm test`
+2. `npm run typecheck`
+3. `npm run validate`
+4. `npm run build`
+5. `npm run format:check`
+6. SDK migration check if schema/migrations are present.
+7. `npm run pack` or the SDK's package validation.
+8. Security-focused tests and review.
+
+Do not trigger GitHub Actions or modify CI/CD workflows without explicit approval.
+
+## Runtime verification
+
+Only after separate authorization:
+- Build the additive Termix image.
+- Confirm Git and GitHub CLI versions.
+- Confirm upstream entrypoint, runtime user, and persistent volume remain intact.
+- Deploy to a non-production Termix instance.
+- Inject a least-privilege test token.
+- Verify auth, repo list, clone, read, and permitted mutation workflows.
+- Rotate/revoke the test token and confirm failure behavior.
+- Verify assistant operation discovery and approval behavior in the actual host.
+
+## Reporting format
+
+For every verification report, separate:
+- Implementation completeness estimate.
+- Test pass rate (passed / failed / skipped / not run).
+- Static checks and build status.
+- Runtime/Docker status.
+- Security review status.
+- Production test readiness: yes/no with blocking reasons.
+
+Never infer test pass rate from implementation completeness.
