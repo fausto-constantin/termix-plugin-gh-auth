@@ -6,12 +6,12 @@ This document defines required verification. It does not assert that any checks 
 
 ## Current authored tests
 
-- `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission risk mapping, repository identifier validation, actorless denial, inspection-route authorization, and file-content history redaction.
+- `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission risk mapping, repository identifier and branch-name validation, actorless denial, inspection-route authorization, and file-content history redaction.
 - `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding and token redaction from process errors.
 - `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, repository inspection, manage-permission-gated clone controls, clone API flow, and clone error state.
 - Existing frame-view and frame-app tests remain in place.
 
-These tests have been authored but **not executed**. Per-user workspace separation, hashed directory names, restrictive permissions, actorless denial, Git worktree redirection, and repository-local transport override rejection now have dedicated tests. Workspace symlink/path confinement, process timeout/cancellation, clone cleanup, remote allowlisting, filter rejection, Git mutations, and broader authorization denial still need expanded coverage. Working-tree read/write, atomic overwrite, size-limit, parent/final symlink denial, and file-symlink tests have been authored but not executed. The write operation's secret-typed input should be verified as redacted in Termix operation history. The concurrency cap, process output limit, Git worktree redirection, and repository-local transport override rejection now have authored tests.
+These tests have been authored but **not executed**. Per-user workspace separation, hashed directory names, restrictive permissions, actorless denial, Git worktree redirection, and repository-local transport override rejection now have dedicated tests. Workspace symlink/path confinement, process timeout/cancellation, clone cleanup, remote allowlisting, filter rejection, Git mutations, and broader authorization denial still need expanded coverage. Branch creation has a dedicated authored service test. Working-tree read/write, atomic overwrite, size-limit, parent/final symlink denial, and file-symlink tests have been authored but not executed. The write operation's secret-typed input should be verified as redacted in Termix operation history. The concurrency cap, process output limit, Git worktree redirection, and repository-local transport override rejection now have authored tests.
 
 ## Test layers
 
