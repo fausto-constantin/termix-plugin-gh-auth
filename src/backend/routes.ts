@@ -72,6 +72,49 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
 
   /**
    * @openapi
+   * /plugin-api/gh-auth/repositories/{owner}/{name}/inspect:
+   *   get:
+   *     summary: Inspect status, diff, branches, and recent history
+   *     tags: [GitHub Auth]
+   *     parameters:
+   *       - in: path
+   *         name: owner
+   *         required: true
+   *         schema: { type: string }
+   *       - in: path
+   *         name: name
+   *         required: true
+   *         schema: { type: string }
+   *     responses:
+   *       200:
+   *         description: Bounded repository inspection results
+   */
+  router.get("/repositories/:owner/:name/inspect", async (req: Request, res: Response) => {
+    let repository: string;
+    try {
+      repository = parseRepositoryIdentifier(String(req.params.owner) + "/" + String(req.params.name)).identifier;
+    } catch {
+      res.status(400).json({ error: "repository path must contain a valid owner and name", code: "invalid_input" });
+      return;
+    }
+    try {
+      const [status, diff, branches, log] = await Promise.all([
+        ctx.operations.run("gh-auth.repository-status", { input: { repository }, via: "plugin-ui" }),
+        ctx.operations.run("gh-auth.repository-diff", { input: { repository }, via: "plugin-ui" }),
+        ctx.operations.run("gh-auth.repository-branches", { input: { repository }, via: "plugin-ui" }),
+        ctx.operations.run("gh-auth.repository-log", { input: { repository, limit: 10 }, via: "plugin-ui" }),
+      ]);
+      const failed = [status, diff, branches, log].find((outcome) => outcome.error);
+      if (failed) {
+        res.status(502).json({ error: failed.error ?? "Repository inspection failed.", code: failed.errorCode ?? "operation_failed" });
+        return;
+      }
+      res.json({ repository, status: status.data, diff: diff.data, branches: branches.data, log: log.data });
+    } catch (error) { sendError(res, error); }
+  });
+
+  /**
+   * @openapi
    * /plugin-api/gh-auth/repositories/clone:
    *   post:
    *     summary: Clone a GitHub repository through a declared Termix operation
