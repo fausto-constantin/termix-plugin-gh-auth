@@ -20,6 +20,13 @@ interface RemoteRepository {
   isPrivate: boolean;
   url: string;
 }
+interface RepositoryInspection {
+  repository: string;
+  status?: { status?: string };
+  diff?: { diff?: string };
+  branches?: { branches?: string[] };
+  log?: { commits?: Array<{ hash: string; subject: string; date: string }> };
+}
 
 function createTab(app: TermixApp) {
   return function GitHubAuthTab({ isVisible }: TabProps) {
@@ -31,6 +38,9 @@ function createTab(app: TermixApp) {
     const [loading, setLoading] = useState(false);
     const [cloning, setCloning] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
+    const [inspection, setInspection] = useState<RepositoryInspection | null>(null);
+    const [inspecting, setInspecting] = useState<string | null>(null);
+    const [inspectionError, setInspectionError] = useState("");
 
     const load = useCallback(async () => {
       setLoading(true);
@@ -73,6 +83,24 @@ function createTab(app: TermixApp) {
       }
     };
 
+    const inspect = async (repository: string) => {
+      const [owner, name] = repository.split("/");
+      if (!owner || !name) return;
+      setInspecting(repository);
+      setInspection(null);
+      setInspectionError("");
+      try {
+        const { data } = await app.api.get<RepositoryInspection>(
+          "/repositories/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name) + "/inspect",
+        );
+        setInspection(data);
+      } catch {
+        setInspectionError(t("tab.inspectError"));
+      } finally {
+        setInspecting(null);
+      }
+    };
+
     const localNames = new Set(repositories.map((repo) => repo.repository));
 
     return (
@@ -112,14 +140,53 @@ function createTab(app: TermixApp) {
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded border border-border">
               {repositories.map((repo) => (
-                <li key={repo.repository} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className="font-mono text-sm">{repo.repository}</span>
-                  <span className="text-xs text-muted-foreground">{repo.path}</span>
+                <li key={repo.repository} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm">{repo.repository}</p>
+                    <p className="text-xs text-muted-foreground">{repo.path}</p>
+                  </div>
+                  <button type="button" disabled={Boolean(inspecting)} onClick={() => void inspect(repo.repository)} className="rounded border border-border px-2 py-1 text-xs disabled:opacity-50">
+                    {inspecting === repo.repository ? t("tab.inspecting") : t("tab.inspect")}
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {inspectionError && <p role="alert" className="rounded border border-border p-3 text-sm text-destructive">{inspectionError}</p>}
+        {inspection && (
+          <section className="flex flex-col gap-3 rounded border border-border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-medium">{t("tab.inspection")}: <span className="font-mono">{inspection.repository}</span></h3>
+              <button type="button" onClick={() => setInspection(null)} className="text-xs text-muted-foreground">{t("tab.close")}</button>
+            </div>
+            <div>
+              <h4 className="mb-1 text-sm font-medium">{t("tab.status")}</h4>
+              <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">{inspection.status?.status || t("tab.clean")}</pre>
+            </div>
+            <div>
+              <h4 className="mb-1 text-sm font-medium">{t("tab.branches")}</h4>
+              <p className="text-xs text-muted-foreground">{inspection.branches?.branches?.join(" · ") || t("tab.noBranches")}</p>
+            </div>
+            <div>
+              <h4 className="mb-1 text-sm font-medium">{t("tab.history")}</h4>
+              {inspection.log?.commits?.length ? (
+                <ul className="flex flex-col gap-1 text-xs">
+                  {inspection.log.commits.map((commit) => (
+                    <li key={commit.hash} className="flex flex-wrap gap-2">
+                      <code>{commit.hash}</code><span>{commit.subject}</span><span className="text-muted-foreground">{commit.date}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-xs text-muted-foreground">{t("tab.noHistory")}</p>}
+            </div>
+            <div>
+              <h4 className="mb-1 text-sm font-medium">{t("tab.diff")}</h4>
+              <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">{inspection.diff?.diff || t("tab.noDiff")}</pre>
+            </div>
+          </section>
+        )}
 
         {status?.authenticated && (
           <section className="flex flex-col gap-2">
