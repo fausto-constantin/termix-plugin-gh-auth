@@ -262,6 +262,25 @@ export function createGitService(ctx: PluginContext): GitService {
     } catch {
       throw new GitServiceError("The selected workspace directory is not a supported Git clone.", "repository_not_found");
     }
+
+    // A repository-local core.worktree setting can redirect Git outside the
+    // managed directory even when the .git directory itself is contained.
+    const identity = await run("git", [
+      "-c", "core.hooksPath=/dev/null",
+      "-c", "core.fsmonitor=false",
+      "-C", real,
+      "rev-parse", "--show-toplevel", "--absolute-git-dir",
+    ]);
+    const [reportedRoot, reportedGitDir] = identity.stdout.trim().split(/\r?\n/);
+    try {
+      const canonicalRoot = reportedRoot ? await fs.realpath(reportedRoot) : "";
+      const canonicalGitDir = reportedGitDir ? await fs.realpath(reportedGitDir) : "";
+      if (canonicalRoot !== real || canonicalGitDir !== path.join(real, ".git")) {
+        throw new Error("Git repository identity escaped its managed directory.");
+      }
+    } catch {
+      throw new GitServiceError("Git metadata redirects outside the managed repository workspace.", "workspace_violation");
+    }
     return real;
   };
 
