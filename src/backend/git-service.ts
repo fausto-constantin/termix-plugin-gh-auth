@@ -54,7 +54,7 @@ export function parseRepositoryIdentifier(value: unknown): { owner: string; name
   if (parts.length !== 2 || !GITHUB_OWNER.test(parts[0]) || !GITHUB_REPO.test(parts[1]) || parts[0] === "." || parts[0] === ".." || parts[1] === "." || parts[1] === "..") {
     throw new GitServiceError("Repository must use a valid GitHub owner/name identifier.", "invalid_input");
   }
-  return { owner: parts[0], name: parts[1], identifier: `${parts[0]}/${parts[1]}` };
+  const owner = parts[0].toLowerCase();\n  const name = parts[1].toLowerCase();\n  return { owner, name, identifier: owner + "/" + name };
 }
 
 function safeOutput(value: string, token: string | undefined): string {
@@ -231,6 +231,14 @@ export function createGitService(ctx: PluginContext): GitService {
     return fetchRepository;
   };
 
+  const assertNoConfiguredFilters = async (identifier: string, signal?: AbortSignal): Promise<void> => {
+    const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
+    const configuredFilters = result.stdout.split("\\n").filter((key) => /^filter\\..+\\.(clean|smudge|process)$/i.test(key.trim()));
+    if (configuredFilters.length > 0) {
+      throw new GitServiceError("Repository defines external Git filters; checkout and commit are disabled for this repository.", "repository_filter_not_allowed");
+    }
+  };
+
   const activeMutations = new Set<string>();
   const withRepositoryLock = async <T>(identifier: string, operation: () => Promise<T>): Promise<T> => {
     const key = parseRepositoryIdentifier(identifier).identifier;
@@ -340,6 +348,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
           throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
         }
+        await assertNoConfiguredFilters(identifier, signal);
         await git(identifier, ["switch", "--", branch], { signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
       });
@@ -356,6 +365,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async pullRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
         await assertGitHubOrigin(identifier);
+        await assertNoConfiguredFilters(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
@@ -372,6 +382,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
           throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
         }
+        await assertNoConfiguredFilters(identifier, signal);
         const pathspecs = paths.map((entry) => {
           if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes(String.fromCharCode(92)) || /[\u0000-\u001f:*?"<>|]/.test(entry)) {
             throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
