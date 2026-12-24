@@ -72,7 +72,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     describe: (input) => {
       const repository = parseRepositoryIdentifier(repositoryInput(input)).identifier;
       const filePath = validateRepositoryRelativePath(input.path);
-      if (typeof input.content !== "string" || Buffer.byteLength(input.content, "utf8") > 1024 * 1024) {
+      if (typeof input.content !== "string" || input.content.includes(String.fromCharCode(0)) || Buffer.byteLength(input.content, "utf8") > 1024 * 1024) {
         throw new Error("File content must be text and no larger than 1 MiB.");
       }
       return "Would write " + filePath + " in " + repository + ".";
