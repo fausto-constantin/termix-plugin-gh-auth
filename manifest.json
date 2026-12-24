@@ -270,7 +270,8 @@
           ],
           "surfaces": {
             "assistant": true
-          }
+          },
+          "timeoutMs": 120000
         },
         {
           "id": "gh-auth.pull-repository",
@@ -290,7 +291,8 @@
           ],
           "surfaces": {
             "assistant": true
-          }
+          },
+          "timeoutMs": 120000
         },
         {
           "id": "gh-auth.commit-changes",
@@ -311,8 +313,7 @@
               "key": "message",
               "type": "textarea",
               "labelKey": "operations.commitMessage.label",
-              "required": true,
-              "max": 500
+              "required": true
             },
             {
               "key": "paths",
@@ -324,7 +325,8 @@
           ],
           "surfaces": {
             "assistant": true
-          }
+          },
+          "timeoutMs": 60000
         },
         {
           "id": "gh-auth.push-changes",
@@ -344,7 +346,8 @@
           ],
           "surfaces": {
             "assistant": true
-          }
+          },
+          "timeoutMs": 120000
         }
       ]
     }
