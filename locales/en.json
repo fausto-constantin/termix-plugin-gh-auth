@@ -124,7 +124,7 @@
     },
     "writeFile": {
       "title": "Write repository file",
-      "description": "Create or atomically replace a text file in the managed working tree. Requires manage permission; file content is redacted from operation history."
+      "description": "Create or atomically replace a UTF-8 text file (up to 1 MiB) in the managed working tree. Requires manage permission; file content is redacted from operation history."
     },
     "fileContent": {
       "label": "UTF-8 file content (redacted in history)"
