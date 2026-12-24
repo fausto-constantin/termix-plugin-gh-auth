@@ -20,7 +20,7 @@
 - Added fixed-executable process adapter for Git and GitHub CLI.
 - Added output bounds, timeouts, cancellation, redaction, and structured errors.
 - Added plugin-owned workspace root validation and repository path containment.
-- Defined shared workspace access and administrator-only mutation permission.
+- Defined shared workspace access, admin-default read permission, and administrator-only mutation permission.
 
 Remaining: automated security tests, process edge-case tests, SDK validation, and review of all Git config/filter edge cases.
 
