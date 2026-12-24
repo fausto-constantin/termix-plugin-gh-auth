@@ -1,5 +1,8 @@
 # Test and Verification Strategy
 
+- Process cancellation and timeout behavior: abort signals should terminate active child processes; timeouts should kill the process and surface a stable timeout category.
+- Failed clone cleanup: partial destination contents must be removed when Git clone exits unsuccessfully.
+
 ## Policy
 
 This document defines required verification. It does not assert that any checks have run. The project owner must explicitly authorize the verification phase before tests, builds, typechecks, lint/format checks, Docker validation, runtime debugging, CI/CD, or deployment are executed.
