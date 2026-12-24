@@ -1,36 +1,63 @@
 {
   "plugin": {
-    "name": "Hello World",
-    "description": "A minimal Termix plugin: one tab, one route, one setting and one table."
+    "name": "GitHub Auth",
+    "description": "Secure GitHub authentication and managed Git repository operations for Termix."
   },
   "tab": {
-    "title": "Hello World",
-    "empty": "No notes yet.",
-    "placeholder": "Write a note",
-    "add": "Add",
-    "error": "Could not load or save notes."
+    "title": "GitHub & Git",
+    "refresh": "Refresh",
+    "connection": "GitHub connection",
+    "loading": "Checking GitHub authentication…",
+    "connectedAs": "Authenticated as {{login}}",
+    "notConnected": "GitHub authentication is not ready.",
+    "repositories": "Managed repositories",
+    "empty": "No repositories have been cloned into this workspace yet.",
+    "error": "Could not load GitHub Auth information."
   },
   "permissions": {
     "use": {
-      "title": "Use Hello World",
-      "description": "Open the Hello World tab and keep notes in it."
-    }
-  },
-  "settings": {
-    "admin": {
-      "greeting": {
-        "label": "Greeting",
-        "description": "Shown at the top of the Hello World tab."
-      }
+      "title": "Use GitHub Auth",
+      "description": "Inspect GitHub authentication and use the managed Git workspace."
     }
   },
   "operations": {
-    "count": {
-      "title": "Notes"
+    "authStatus": {
+      "title": "GitHub authentication status",
+      "description": "Check whether the configured GitHub identity is authenticated."
     },
-    "add": {
-      "title": "Add a note",
-      "text": "Note"
+    "listRemote": {
+      "title": "List GitHub repositories",
+      "description": "List repositories accessible to the configured GitHub identity."
+    },
+    "listLocal": {
+      "title": "List managed repositories",
+      "description": "List repositories cloned into the plugin workspace."
+    },
+    "clone": {
+      "title": "Clone GitHub repository",
+      "description": "Clone an accessible GitHub repository into the managed workspace."
+    },
+    "status": {
+      "title": "Read repository status",
+      "description": "Read the working tree and branch status for a managed repository."
+    },
+    "diff": {
+      "title": "Read repository diff summary",
+      "description": "Read a bounded diff summary for a managed repository."
+    },
+    "branches": {
+      "title": "List repository branches",
+      "description": "List local branches in a managed repository."
+    },
+    "log": {
+      "title": "Read recent commits",
+      "description": "Read recent commit summaries from a managed repository."
+    },
+    "repository": {
+      "label": "GitHub repository (owner/name)"
+    },
+    "limit": {
+      "label": "Maximum results"
     }
   }
 }
