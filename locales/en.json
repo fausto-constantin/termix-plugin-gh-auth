@@ -132,6 +132,10 @@
     "createBranch": {
       "title": "Create and switch branch",
       "description": "Create a new local branch from the current HEAD and switch to it. Requires manage permission and change-risk approval."
+    },
+    "deleteFile": {
+      "title": "Delete repository file",
+      "description": "Permanently delete one regular file from the managed working tree. Directories and symlinks are not supported. Requires manage permission and destructive-risk approval."
     }
   }
 }
