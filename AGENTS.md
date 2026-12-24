@@ -51,6 +51,6 @@ Perform Git operations only at final delivery. Never force-push or perform destr
 
 ## Current implementation boundary
 
-Implemented code currently covers authentication readiness, GitHub repository discovery, local repository listing, clone, status, diff summary, branches, log, checkout, fetch, fast-forward pull, explicit-path commit, and push. The UI currently covers connection state, local repositories, remote repository discovery, and clone. The workspace is shared; per-user isolation, PR/issue workflows, GitHub Enterprise, remote SSH-host execution, and destructive Git commands are not implemented.
+Implemented code currently covers authentication readiness, GitHub repository discovery, local repository listing, clone, status, diff summary, branches, log, checkout, fetch, fast-forward pull, explicit-path commit, and push. The UI currently covers connection state, local repositories, remote repository discovery, and clone. Per-user workspaces are implemented using a SHA-256 digest of the Termix actor ID; the deployment token remains shared. PR/issue workflows, GitHub Enterprise, remote SSH-host execution, and destructive Git commands are not implemented.
 
 Tests have been authored but not executed. Do not claim production readiness until owner-authorized verification and security review are complete.
