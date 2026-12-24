@@ -52,7 +52,7 @@ Termix API 2 runs plugin backend code in a separate Node process and applies dec
 
 ## Authorization and shared workspace
 
-- `gh-auth.use` allows authentication/read operations and is assigned to admin and user roles by default.
+- `gh-auth.use` allows authentication/read operations and is assigned to administrators by default; administrators may grant it to selected users.
 - `gh-auth.manage` is required for clone, checkout, fetch, pull, commit, and push; it is assigned to administrators by default.
 - Routes enforce Termix RBAC. Operations declare their permission and risk.
 - Assistant availability declarations do not bypass Termix's policy. Unsigned plugin operations may remain disabled for assistant/MCP until an administrator allows them.
