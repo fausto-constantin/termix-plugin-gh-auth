@@ -1,16 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
-import {
-  renderWithApp,
-  type RenderedPluginApp,
-} from "@termix-ssh/plugin-sdk/testing";
+import { renderWithApp, type RenderedPluginApp } from "@termix-ssh/plugin-sdk/testing";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import * as plugin from "../../src/frontend/index";
 import manifestJson from "../../manifest.json";
 import locales from "../../locales/en.json";
 
 const manifest = manifestJson as unknown as PluginManifest;
-
 let rendered: RenderedPluginApp | null = null;
 
 afterEach(async () => {
@@ -18,53 +14,72 @@ afterEach(async () => {
   rendered = null;
 });
 
-describe(`${manifest.id} activate`, () => {
-  it("registers the rail item and tab", async () => {
+function apiGet(path: string) {
+  if (path === "/status") {
+    return { data: { configured: true, authenticated: true, login: "octocat" } };
+  }
+  if (path === "/repositories") {
+    return { data: { repositories: [{ repository: "octocat/hello-world", path: "octocat__hello-world" }] } };
+  }
+  if (path.startsWith("/remote-repositories")) {
+    return { data: { repositories: [{ nameWithOwner: "octocat/another-repo", description: "A sample repository", isPrivate: false, url: "https://github.com/octocat/another-repo" }] } };
+  }
+  throw new Error("Unexpected API route: " + path);
+}
+
+describe(manifest.id + " activate", () => {
+  it("registers the GitHub Auth rail item and tab", async () => {
     rendered = await renderWithApp(plugin, { manifest, locales });
-    expect(rendered.registered.tabs()).toEqual(["hello-world"]);
+    expect(rendered.registered.tabs()).toEqual(["workspace"]);
     expect(rendered.registered.railItems()).toEqual([
       expect.objectContaining({
-        id: "hello-world",
-        permission: "hello-world.use",
+        id: "workspace",
+        permission: "gh-auth.use",
       }),
     ]);
   });
 
-  it("shows the greeting and notes", async () => {
+  it("shows authentication state and local/remote repositories", async () => {
     rendered = await renderWithApp(plugin, {
       manifest,
       locales,
-      api: {
-        get: vi.fn(async () => ({
-          data: {
-            greeting: "Hi there",
-            notes: [{ id: 1, text: "first", createdAt: "" }],
-          },
-        })),
-      } as never,
+      api: { get: vi.fn(async (path: string) => apiGet(path)) } as never,
     });
-    rendered.renderTab("hello-world", { isVisible: true });
-    expect(await screen.findByText("Hi there")).toBeTruthy();
-    expect(screen.getByText("first")).toBeTruthy();
+    rendered.renderTab("workspace", { isVisible: true });
+    expect(await screen.findByText("Authenticated as octocat")).toBeTruthy();
+    expect(screen.getByText("octocat/hello-world")).toBeTruthy();
+    expect(screen.getByText("octocat/another-repo")).toBeTruthy();
   });
 
-  it("shows an error when a note cannot be saved", async () => {
+  it("routes clone requests through the backend API", async () => {
+    const post = vi.fn(async () => ({ data: { summary: "Cloned octocat/another-repo into the managed workspace." } }));
     rendered = await renderWithApp(plugin, {
       manifest,
       locales,
       api: {
-        get: vi.fn(async () => ({ data: { greeting: "Hello", notes: [] } })),
-        post: vi.fn(async () => {
-          throw new Error("offline");
-        }),
+        get: vi.fn(async (path: string) => apiGet(path)),
+        post,
       } as never,
     });
-    rendered.renderTab("hello-world", { isVisible: true });
-    await screen.findByText(locales.tab.empty);
-    fireEvent.change(screen.getByPlaceholderText(locales.tab.placeholder), {
-      target: { value: "note" },
+    rendered.renderTab("workspace", { isVisible: true });
+    await screen.findByText("octocat/another-repo");
+    fireEvent.click(screen.getByText(locales.tab.clone));
+    expect(await screen.findByText("Cloned octocat/another-repo into the managed workspace.")).toBeTruthy();
+    expect(post).toHaveBeenCalledWith("/repositories/clone", { repository: "octocat/another-repo" });
+  });
+
+  it("shows an error when cloning is rejected", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      api: {
+        get: vi.fn(async (path: string) => apiGet(path)),
+        post: vi.fn(async () => { throw new Error("forbidden"); }),
+      } as never,
     });
-    fireEvent.click(screen.getByText(locales.tab.add));
-    expect(await screen.findByText(locales.tab.error)).toBeTruthy();
+    rendered.renderTab("workspace", { isVisible: true });
+    await screen.findByText("octocat/another-repo");
+    fireEvent.click(screen.getByText(locales.tab.clone));
+    expect(await screen.findByText(locales.tab.cloneError)).toBeTruthy();
   });
 });
