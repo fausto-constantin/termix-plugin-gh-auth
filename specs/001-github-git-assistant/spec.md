@@ -101,7 +101,7 @@ As a user, I want a plugin tab showing authentication readiness, available repos
 - The backend must use only public plugin SDK APIs.
 - The frontend runs in the Termix plugin frame and can call only plugin routes. Termix backend plugins run in-process without an OS sandbox; all installed backend plugins are in the process.env credential trust boundary.
 - Child-process environment is minimal; required env values must be passed explicitly.
-- Initial scope is a shared local plugin-managed workspace for users granted `gh-auth.use`; mutations require admin-only `gh-auth.manage`. It is not arbitrary Termix hosts or per-user isolated workspaces.
+- Each signed-in Termix actor receives an isolated local plugin-managed workspace derived from a SHA-256 digest of the actor ID; calls without a current actor fail closed. The deployment GitHub token remains shared. Reads require `gh-auth.use`, mutations require `gh-auth.manage`. It is not arbitrary Termix hosts.
 - The plugin must not alter Termix core or its upstream Docker startup behavior.
 
 ## Out of scope
