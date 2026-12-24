@@ -249,7 +249,8 @@
           ],
           "surfaces": {
             "assistant": true
-          }
+          },
+          "dryRun": "describe"
         },
         {
           "id": "gh-auth.fetch-repository",
@@ -270,7 +271,8 @@
           "surfaces": {
             "assistant": true
           },
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "dryRun": "describe"
         },
         {
           "id": "gh-auth.pull-repository",
@@ -291,7 +293,8 @@
           "surfaces": {
             "assistant": true
           },
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "dryRun": "describe"
         },
         {
           "id": "gh-auth.commit-changes",
@@ -325,7 +328,8 @@
           "surfaces": {
             "assistant": true
           },
-          "timeoutMs": 60000
+          "timeoutMs": 60000,
+          "dryRun": "describe"
         },
         {
           "id": "gh-auth.push-changes",
@@ -346,7 +350,8 @@
           "surfaces": {
             "assistant": true
           },
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "dryRun": "describe"
         },
         {
           "id": "gh-auth.read-file",
