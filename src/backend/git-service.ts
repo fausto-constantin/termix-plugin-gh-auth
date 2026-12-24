@@ -423,11 +423,13 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async repositoryStatus(identifier, signal) {
+      await assertSafeGitConfiguration(identifier, signal);
       const result = await git(identifier, ["status", "--short", "--branch"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, status: result.stdout.trim() };
     },
 
     async repositoryDiff(identifier, signal) {
+      await assertSafeGitConfiguration(identifier, signal);
       const result = await git(identifier, ["--no-ext-diff", "--no-textconv", "diff", "HEAD", "--"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, diff: result.stdout.trim() };
     },
@@ -534,12 +536,14 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async repositoryBranches(identifier, signal) {
+      await assertSafeGitConfiguration(identifier, signal);
       const result = await git(identifier, ["branch", "--list", "--format=%(refname:short)"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, branches: result.stdout.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 200) };
     },
 
     async repositoryLog(identifier, limit = 10, signal) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new GitServiceError("Commit limit must be between 1 and 50.", "invalid_input");
+      await assertSafeGitConfiguration(identifier, signal);
       const result = await git(identifier, ["log", "--max-count=" + limit, "--format=%h%x09%s%x09%cs"], { signal });
       const commits = result.stdout.split("\n").filter(Boolean).slice(0, limit).map((line) => {
         const [hash, subject, date] = line.split("\t");
