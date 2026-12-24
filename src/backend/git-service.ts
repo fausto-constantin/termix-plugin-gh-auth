@@ -32,6 +32,7 @@ export interface GitService {
   repositoryDiff(repository: string, signal?: AbortSignal): Promise<{ repository: string; diff: string }>;
   readFile(repository: string, filePath: string, signal?: AbortSignal): Promise<{ repository: string; path: string; content: string }>;
   writeFile(repository: string, filePath: string, content: string, signal?: AbortSignal): Promise<{ repository: string; path: string; bytes: number }>;
+  deleteFile(repository: string, filePath: string, signal?: AbortSignal): Promise<{ repository: string; path: string; deleted: true }>;
   repositoryBranches(repository: string, signal?: AbortSignal): Promise<{ repository: string; branches: string[] }>;
   repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
@@ -540,6 +541,40 @@ export function createGitService(ctx: PluginContext): GitService {
           throw new GitServiceError("The repository file could not be written safely.", "file_write_failed");
         }
         return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, bytes };
+      });
+    },
+
+    async deleteFile(identifier, filePath, signal) {
+      return withRepositoryLock(identifier, async () => {
+        if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+        const safePath = validateRepositoryRelativePath(filePath);
+        const root = await repoPath(identifier);
+        const parts = safePath.split("/");
+        let parent = root;
+        for (const segment of parts.slice(0, -1)) {
+          parent = path.join(parent, segment);
+          let parentStat;
+          try { parentStat = await fs.lstat(parent); }
+          catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+          if (!parentStat.isDirectory() || parentStat.isSymbolicLink()) {
+            throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
+          }
+        }
+        const canonicalParent = await fs.realpath(parent);
+        if (!isWithinDirectory(root, canonicalParent)) {
+          throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+        }
+        const target = path.join(parent, parts[parts.length - 1]);
+        let targetStat;
+        try { targetStat = await fs.lstat(target); }
+        catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+        if (targetStat.isSymbolicLink() || !targetStat.isFile()) {
+          throw new GitServiceError("Only regular files can be deleted; directories and symlinks are not supported.", "workspace_violation");
+        }
+        if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+        try { await fs.unlink(target); }
+        catch { throw new GitServiceError("The repository file could not be deleted safely.", "file_delete_failed"); }
+        return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, deleted: true as const };
       });
     },
 
