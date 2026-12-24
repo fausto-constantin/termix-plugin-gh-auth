@@ -14,7 +14,7 @@ Before remote inspection or any fetch, pull, or push, validate repository-local 
 
 - Accept only canonical `https://github.com/{owner}/{repo}[.git]` origin URLs.
 - Reject credentials, explicit ports (including the default HTTPS port), query/fragment components, encoded path separators, trailing paths, dot segments, and non-GitHub hosts.
-- Require exactly one fetch URL and one push URL, and require both to resolve to the same repository.
+- Require exactly one fetch URL and one push URL, and require both to resolve to the same repository. Construct repository-list navigation links from validated owner/name metadata, never from untrusted API-provided URL fields.
 - Reject repository-local URL rewrite rules, included configuration, credential settings, external filters, HTTP transport overrides, and remote transport command overrides.
 - Verify Git's reported worktree root, absolute Git metadata directory, and common Git directory all remain within the expected clone.
 - Reject Git object alternate files so the repository cannot reference an external object store.
