@@ -190,7 +190,7 @@ export function createGitService(ctx: PluginContext): GitService {
     if (remote.protocol !== "https:" || remote.hostname !== "github.com" || remote.username || remote.password || remote.port) {
       throw new GitServiceError("Only credential-free GitHub HTTPS origin remotes are supported.", "remote_not_allowed");
     }
-    const match = /^\\/([A-Za-z0-9][A-Za-z0-9-]{0,37}[A-Za-z0-9])\\/([A-Za-z0-9_.-]{1,100})(?:\\.git)?$/.exec(remote.pathname);
+    const match = /^\\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\\/([A-Za-z0-9_.-]{1,100})(?:\\.git)?$/.exec(remote.pathname);
     if (!match) throw new GitServiceError("The origin remote is not a supported GitHub repository URL.", "remote_not_allowed");
     return match[1] + "/" + match[2];
   };
@@ -323,14 +323,14 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async commitChanges(identifier, message, paths, signal) {
-      if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\\u0000")) {
+      if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\u0000")) {
         throw new GitServiceError("Commit message must contain 1 to 500 characters.", "invalid_input");
       }
       if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
         throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
       }
       const pathspecs = paths.map((entry) => {
-        if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes("\\\\") || /[\\u0000-\\u001f:*?"<>|]/.test(entry)) {
+        if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes("\\\\") || /[\u0000-\u001f:*?"<>|]/.test(entry)) {
           throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
         }
         const normalized = path.posix.normalize(entry);
