@@ -37,7 +37,7 @@ Termix API 2 runs plugin backend code in a separate Node process and applies dec
 - Reject absolute paths, traversal, and symlinked repository roots.
 - Resolve canonical paths before operating on a repository.
 - Clone only to a destination that does not already exist.
-- Restrict commit paths to explicitly supplied repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters.
+- Restrict committed file reads and commit paths to validated repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters. File reads are limited to text blobs at HEAD and the process output cap.
 
 ## Git transport and repository content
 
