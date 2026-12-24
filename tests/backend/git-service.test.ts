@@ -66,6 +66,46 @@ describe("GitHub process credential handling", () => {
     expect(status.error).not.toContain("ghp_test_secret_value");
     expect(status.error).toContain("[redacted]");
   });
+
+  it("caps concurrent child processes at four", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const processRun = vi.fn(async () => {
+      await gate;
+      return createHandle("octocat\n");
+    });
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+
+    const service = createGitService(mock.ctx);
+    const pending = Array.from({ length: 5 }, () => service.authStatus());
+    await Promise.resolve();
+    expect(processRun).toHaveBeenCalledTimes(4);
+    release();
+    const results = await Promise.all(pending);
+    expect(results.filter((result) => result.error === "The plugin is at its concurrent process limit; retry shortly.")).toHaveLength(1);
+    expect(results.filter((result) => result.authenticated)).toHaveLength(4);
+  });
+
+  it("rejects child process output beyond the configured byte limit", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const processRun = vi.fn(async () => createHandle("x".repeat(300 * 1024)));
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+
+    const result = await createGitService(mock.ctx).authStatus();
+    expect(result.authenticated).toBe(false);
+    expect(result.error).toContain("output exceeded");
+  });
 });
 
 
