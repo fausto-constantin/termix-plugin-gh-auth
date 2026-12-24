@@ -107,7 +107,10 @@ export function createGitService(ctx: PluginContext): GitService {
     return workspacePromise;
   };
 
-  const run = async (
+  let activeProcesses = 0;
+  const MAX_CONCURRENT_PROCESSES = 4;
+
+  const runProcess = async (
     executable: "git" | "gh",
     args: string[],
     options: { cwd?: string; timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {},
@@ -189,6 +192,22 @@ export function createGitService(ctx: PluginContext): GitService {
       throw new GitServiceError(message, exit.signal ? "process_terminated" : "process_failed");
     }
     return { stdout: safeOutput(stdout, token), stderr: safeOutput(stderr, token) };
+  };
+
+  const run = async (
+    executable: "git" | "gh",
+    args: string[],
+    options: { cwd?: string; timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {},
+  ): Promise<CommandResult> => {
+    if (activeProcesses >= MAX_CONCURRENT_PROCESSES) {
+      throw new GitServiceError("The plugin is at its concurrent process limit; retry shortly.", "concurrency_limit");
+    }
+    activeProcesses += 1;
+    try {
+      return await runProcess(executable, args, options);
+    } finally {
+      activeProcesses -= 1;
+    }
   };
 
   const repoPath = async (identifier: string): Promise<string> => {
