@@ -440,14 +440,14 @@ export function createGitService(ctx: PluginContext): GitService {
       if (stat.isSymbolicLink() || !stat.isFile()) throw new GitServiceError("Only regular repository files can be read.", "workspace_violation");
       if (stat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
       const canonicalParent = await fs.realpath(parent);
-      const relativeParent = path.relative(root, canonicalParent);
       if (!isWithinDirectory(root, canonicalParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
       let buffer: Buffer;
       try {
         const handle = await fs.open(target, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
         try {
           const openedStat = await handle.stat();
-          if (!openedStat.isFile() || openedStat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB or non-regular files cannot be read.", "file_too_large");
+          if (!openedStat.isFile()) throw new GitServiceError("Only regular repository files can be read.", "workspace_violation");
+          if (openedStat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
           buffer = await handle.readFile();
         } finally {
           await handle.close();
@@ -485,8 +485,7 @@ export function createGitService(ctx: PluginContext): GitService {
         }
       }
       const canonicalParent = await fs.realpath(parent);
-      const relativeParent = path.relative(root, canonicalParent);
-      if (relativeParent.startsWith("..") || path.isAbsolute(relativeParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+      if (!isWithinDirectory(root, canonicalParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
       const target = path.join(parent, parts[parts.length - 1]);
       let mode = 0o600;
       try {
