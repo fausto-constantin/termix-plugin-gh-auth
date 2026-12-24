@@ -333,7 +333,9 @@ export function createGitService(ctx: PluginContext): GitService {
 
   const activeMutations = new Set<string>();
   const withRepositoryLock = async <T>(identifier: string, operation: () => Promise<T>): Promise<T> => {
-    const key = parseRepositoryIdentifier(identifier).identifier;
+    const parsed = parseRepositoryIdentifier(identifier).identifier;
+    const root = await workspace();
+    const key = path.basename(root) + ":" + parsed;
     if (activeMutations.has(key)) throw new GitServiceError("Another mutation is already running for this repository.", "operation_conflict");
     activeMutations.add(key);
     try { return await operation(); }
