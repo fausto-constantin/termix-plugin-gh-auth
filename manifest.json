@@ -36,7 +36,8 @@
     "network:serve",
     "ui:surface",
     "operations:provide",
-    "process:spawn"
+    "process:spawn",
+    "operations:invoke"
   ],
   "contributes": {
     "tabs": [
@@ -211,6 +212,120 @@
               "min": 1,
               "max": 50,
               "default": 10
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.checkout-branch",
+          "titleKey": "operations.checkout.title",
+          "descriptionKey": "operations.checkout.description",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "branch",
+              "type": "string",
+              "labelKey": "operations.branch.label",
+              "required": true,
+              "pattern": "^(?!-)(?!\\\\.)(?!.*\\\\.\\\\.)(?!.*\\\\/\\\\/)[A-Za-z0-9._/-]{1,128}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.fetch-repository",
+          "titleKey": "operations.fetch.title",
+          "descriptionKey": "operations.fetch.description",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.pull-repository",
+          "titleKey": "operations.pull.title",
+          "descriptionKey": "operations.pull.description",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.commit-changes",
+          "titleKey": "operations.commit.title",
+          "descriptionKey": "operations.commit.description",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "message",
+              "type": "textarea",
+              "labelKey": "operations.commitMessage.label",
+              "required": true,
+              "max": 500
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.push-changes",
+          "titleKey": "operations.push.title",
+          "descriptionKey": "operations.push.description",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
             }
           ],
           "surfaces": {
