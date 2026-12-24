@@ -443,6 +443,47 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("accepts a canonical GitHub origin and propagates cancellation through origin checks", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-valid-remote-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[], _options?: PluginProcessOptions) => {
+        if (args.includes("config")) return createHandle("");
+        if (args.includes("remote")) return createHandle("https://github.com/octocat/hello-world.git\\n");
+        if (args.includes("fetch")) return createHandle("");
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+      const controller = new AbortController();
+
+      await expect(service.fetchRepository("octocat/hello-world", controller.signal)).resolves.toEqual({
+        repository: "octocat/hello-world",
+        fetched: true,
+      });
+      expect(processRun).toHaveBeenCalledWith(
+        "git",
+        expect.arrayContaining(["remote", "get-url"]),
+        expect.objectContaining({ signal: controller.signal }),
+      );
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects Git metadata that redirects the worktree outside the actor workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-redirect-"));
     const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-outside-"));
