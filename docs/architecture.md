@@ -89,7 +89,7 @@ No plugin database is required for the current feature set. Git working trees li
 
 ## 9. Error model
 
-Errors are normalized to categories such as `configuration_missing`, `binary_missing`, `authentication_failed`, `invalid_input`, `repository_not_found`, `workspace_violation`, `operation_conflict`, `process_terminated`, `process_failed`, and `output_limit_exceeded`.
+Errors are normalized to categories such as `configuration_missing`, `binary_missing`, `authentication_failed`, `invalid_input`, `repository_not_found`, `file_not_found`, `file_too_large`, `workspace_violation`, `operation_conflict`, `process_terminated`, `process_failed`, and `output_limit_exceeded`.
 
 ## 10. Deployment architecture
 
