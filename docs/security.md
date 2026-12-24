@@ -79,7 +79,8 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Redaction tests cover stdout, stderr, and process-start errors.
 - [ ] No arbitrary shell, executable, or argv operation.
 - [ ] Git credential helper remains constant and no token-bearing URL/config is written.
-- [ ] Workspace traversal and symlink escape tests pass.\n- [ ] Git common-directory redirection and external object alternates are rejected.
+- [ ] Workspace traversal and symlink escape tests pass.
+- [ ] Git common-directory redirection and external object alternates are rejected.
 - [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
 - [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
 - [ ] Mutation permissions and host approval behavior are verified, including destructive-risk single-file deletion.
