@@ -7,7 +7,7 @@
 - Replaced the Hello World notes scaffold with the GitHub Auth plugin identity.
 - Added backend GitHub authentication readiness and repository discovery using GitHub CLI.
 - Added plugin-managed repository workspace and GitHub HTTPS clone.
-- Added typed Termix Operations for repository status, bounded diff, committed file reads, branches, history, checkout, fetch, fast-forward pull, explicit-path commit, and push. Added per-Termix-user repository workspaces with actorless access denied. Added a repository inspection API and UI panel backed by read-risk Termix Operations. Added assistant-capable working-tree text-file reads and atomic, 1 MiB-bounded writes behind manage permission and Termix change-risk handling. Added Git worktree identity checks to reject repository-local worktree redirection outside the managed workspace.
+- Added typed Termix Operations for repository status, bounded diff, committed file reads, branches, history, checkout, fetch, fast-forward pull, explicit-path commit, and push. Added per-Termix-user repository workspaces with actorless access denied. Added a repository inspection API and UI panel backed by read-risk Termix Operations. Added assistant-capable working-tree text-file reads and atomic, 1 MiB-bounded writes behind manage permission and Termix change-risk handling. Added Git worktree identity checks, per-user mutation locks, and rejection of repository-local filters, transport overrides, and worktree redirection.
 - Added administrator-level mutation permission and assistant surface declarations.
 - Added connection and repository dashboard with remote discovery and clone UI.
 - Added additive Docker image and Compose override for Git and GitHub CLI.
