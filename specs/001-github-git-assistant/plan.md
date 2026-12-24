@@ -60,13 +60,12 @@ Implemented read operation IDs:
 - `gh-auth.repository-status`
 - `gh-auth.repository-diff`
 - `gh-auth.read-file`
-- `gh-auth.write-file`
-- `gh-auth.delete-file` (destructive risk; regular files only; no directories or symlinks)
 - `gh-auth.repository-branches`
 - `gh-auth.repository-log`
 
 Implemented mutation operation IDs:
 - `gh-auth.clone-repository`
+- `gh-auth.write-file` (change risk; content redacted in history)
 - `gh-auth.create-branch`
 - `gh-auth.checkout-branch`
 - `gh-auth.fetch-repository`
@@ -74,7 +73,10 @@ Implemented mutation operation IDs:
 - `gh-auth.commit-changes`
 - `gh-auth.push-changes`
 
-Names are provisional. Final IDs must be stable, namespaced by the manifest plugin ID, declared in the manifest, and registered exactly once. Each operation needs bounded typed inputs, permission, scope, risk, result schema, and failure behavior. No arbitrary command operation.
+Implemented destructive operation IDs:
+- `gh-auth.delete-file` (manage permission; regular files only; directories and symlinks rejected)
+
+Operation IDs are stable and namespaced by the manifest plugin ID. Every operation is declared in the manifest and registered exactly once with bounded inputs, permission, scope, risk, result schema, and failure behavior. No arbitrary command operation.
 
 ## 7. API and UI
 
