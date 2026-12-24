@@ -47,7 +47,7 @@ Whether the manifest should mark the variable required is an implementation deci
 - Repository keys use validated owner/name or generated stable IDs, never arbitrary absolute paths.
 - Resolve canonical paths before every operation.
 - Reject symlinks or resolved paths that escape the workspace.
-- The initial workspace is shared for users granted `gh-auth.use`; mutation requires admin-only `gh-auth.manage`. Per-user isolation is deferred and the shared-token trust boundary must be explicit in operator documentation.
+- Each signed-in Termix actor receives a workspace keyed by a SHA-256 digest of their actor ID; the deployment GitHub token remains shared. Calls without a current actor fail closed.
 - Serialize mutating operations per repository to avoid concurrent index/worktree corruption.
 - Define retention and quota limits before production use.
 
