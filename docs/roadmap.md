@@ -33,7 +33,7 @@ Authored regression cases now cover active-process cancellation, timeout termina
 - Missing token and missing binary error states.
 - Fine-grained token guidance and rotation documentation.
 
-Remaining: verify token permissions and actual GitHub API/CLI behavior with a least-privilege test token.
+Authored regression cases now cover missing GitHub CLI and insufficient-token responses; execution remains gated. Remaining: verify token permissions and actual GitHub API/CLI behavior with a least-privilege test token.
 
 ## Milestone 3 — Local Git inspection and clone
 
@@ -71,7 +71,7 @@ Remaining: verify Git CLI semantics, GitHub permission requirements, approval be
 - Seventeen declared and registered operations with assistant surface declarations.
 - Explicit dry-run descriptions for clone, branch checkout/creation, fetch, fast-forward pull, explicit-path commit, push, file write, and destructive single-file deletion.
 
-Remaining: branch/mutation UI, operation discovery tests, dry-run/approval behavior for every mutation, destructive file-deletion approval verification, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
+Remaining: mutation UI is deliberately deferred until host approval behavior is verified; operation discovery tests, dry-run/approval behavior for every mutation, destructive file-deletion approval verification, and actual assistant approval verification. Do not add UI mutation paths that bypass Termix Operations approval. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
 
 ## Milestone 6 — Deployment, security, and release
 
