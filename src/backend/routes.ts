@@ -4,10 +4,13 @@ import { GitServiceError, parseRepositoryIdentifier, type GitService } from "./g
 
 function sendError(res: Response, error: unknown): void {
   if (error instanceof GitServiceError) {
-    const status = error.code === "configuration_missing" ? 503
+    const status = error.code === "configuration_missing" || error.code === "binary_missing" ? 503
       : error.code === "repository_not_found" ? 404
       : error.code === "invalid_input" ? 400
-      : error.code === "workspace_violation" ? 403
+      : error.code === "authentication_failed" ? 401
+      : error.code === "repository_exists" || error.code === "operation_conflict" ? 409
+      : error.code === "workspace_violation" || error.code === "remote_not_allowed" || error.code === "repository_filter_not_allowed" ? 403
+      : error.code === "process_timeout" ? 504
       : 502;
     res.status(status).json({ error: error.message, code: error.code });
     return;
