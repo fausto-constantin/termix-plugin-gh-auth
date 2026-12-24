@@ -1,7 +1,7 @@
 {
-  "name": "termix-plugin-hello-world",
+  "name": "termix-plugin-gh-auth",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "build": "termix-plugin build",
@@ -29,7 +29,7 @@
     "better-sqlite3": "^13.2.0",
     "husky": "^9.1.7",
     "i18next": "^26.7.2",
-    "jsdom": "^31.3.0",
+    "jsdom": "^31.3.3",
     "lint-staged": "^17.7.0",
     "lucide-react": "^1.94.0",
     "prettier": "3.10.3",
