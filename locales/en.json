@@ -124,10 +124,10 @@
     },
     "writeFile": {
       "title": "Write repository file",
-      "description": "Create or atomically replace a text file in the managed working tree. Requires manage permission and operation approval policy."
+      "description": "Create or atomically replace a text file in the managed working tree. Requires manage permission; file content is redacted from operation history."
     },
     "fileContent": {
-      "label": "UTF-8 file content"
+      "label": "UTF-8 file content (redacted in history)"
     }
   }
 }
