@@ -68,7 +68,7 @@ As a user, I want the assistant to call explicit Git operations so that it can i
 - Every assistant-capable operation is declared in the manifest and registered by the backend.
 - Read and mutation operations are distinguishable by risk and permission.
 - Host authorization and approval policies are respected.
-- No operation accepts arbitrary executable names or arbitrary command-line arguments.
+- No operation accepts arbitrary executable names or arbitrary command-line arguments. Git's credential-helper protocol uses a fixed, plugin-owned helper command and accepts no caller-provided shell text.
 
 ### US-007 — Understand connection and workspace status (P1)
 
@@ -98,9 +98,9 @@ As a user, I want a plugin tab showing authentication readiness, available repos
 
 - Termix plugin API 2 and installed SDK types are authoritative.
 - The backend must use only public plugin SDK APIs.
-- The frontend runs in a sandboxed frame and can call only plugin routes.
+- The frontend runs in the Termix plugin frame and can call only plugin routes. Termix API 2 runs backend plugins in a separate Node process, but SDK capabilities are not a substitute for OS/container isolation.
 - Child-process environment is minimal; required env values must be passed explicitly.
-- Initial scope is local plugin-managed workspaces, not arbitrary Termix hosts.
+- Initial scope is a shared local plugin-managed workspace for users granted `gh-auth.use`; mutations require admin-only `gh-auth.manage`. It is not arbitrary Termix hosts or per-user isolated workspaces.
 - The plugin must not alter Termix core or its upstream Docker startup behavior.
 
 ## Out of scope
