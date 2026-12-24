@@ -13,7 +13,7 @@ A generic filesystem or shell operation would grant too much authority and would
 
 Expose two narrow assistant Operations:
 - `gh-auth.read-file`: read a regular UTF-8 text file from the current working tree, including uncommitted changes, with a 1 MiB limit.
-- `gh-auth.write-file`: create or atomically replace a UTF-8 text file with a 1 MiB limit. This is a change-risk operation requiring `gh-auth.manage` and the host's normal approval policy.
+- `gh-auth.write-file`: create or atomically replace a UTF-8 text file with a 1 MiB limit. This is a change-risk operation requiring `gh-auth.manage` and the host's normal approval policy. Its content input uses the SDK's `secret` field type so the host redacts file contents from stored/displayed operation history.
 
 Both operations:
 - Require a validated GitHub `owner/name` repository identifier and a repository-relative path.
