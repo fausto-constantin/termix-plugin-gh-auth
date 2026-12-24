@@ -5,7 +5,7 @@
 ### Added
 
 - Replaced the Hello World notes scaffold with the GitHub Auth plugin identity.
-- Added backend GitHub authentication readiness and repository discovery using GitHub CLI.
+- Added backend GitHub authentication readiness and repository discovery using GitHub CLI, with navigation links reconstructed from validated repository identities.
 - Added plugin-managed repository workspace and GitHub HTTPS clone.
 - Added typed Termix Operations for repository status, bounded diff, committed file reads, branches, history, checkout, fetch, fast-forward pull, explicit-path commit, and push. Added per-Termix-user repository workspaces with actorless access denied. Added a repository inspection API and UI panel backed by read-risk Termix Operations. Added assistant-capable working-tree text-file reads and atomic, 1 MiB-bounded writes behind manage permission and Termix change-risk handling, with file content redacted from operation history. Added validated local branch creation and switch. Added single-file working-tree deletion as a destructive-risk, manage-only assistant operation; directories and symlinks are rejected. Added Git worktree and common-directory identity checks, external object-alternate rejection, per-user mutation locks, and rejection of repository-local filters, transport overrides, URL rewrites, included config, credential settings, and worktree redirection. Origin validation now checks canonical raw GitHub HTTPS URL syntax rather than normalized URL values and propagates operation cancellation through remote checks.
 - Added administrator-level mutation permission and assistant surface declarations.
