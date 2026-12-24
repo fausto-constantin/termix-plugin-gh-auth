@@ -12,7 +12,15 @@
     "notConnected": "GitHub authentication is not ready.",
     "repositories": "Managed repositories",
     "empty": "No repositories have been cloned into this workspace yet.",
-    "error": "Could not load GitHub Auth information."
+    "error": "Could not load GitHub Auth information.",
+    "available": "Available GitHub repositories",
+    "noRemote": "No accessible repositories were returned.",
+    "clone": "Clone",
+    "cloned": "Cloned",
+    "cloning": "Cloning…",
+    "clonePending": "Clone request is waiting for approval.",
+    "cloneComplete": "Repository cloned.",
+    "cloneError": "Could not clone the repository."
   },
   "permissions": {
     "use": {
