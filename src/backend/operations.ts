@@ -1,5 +1,5 @@
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
-import { parseRepositoryIdentifier, validateRepositoryRelativePath, type GitService } from "./git-service.js";
+import { parseRepositoryIdentifier, validateGitBranchName, validateRepositoryRelativePath, type GitService } from "./git-service.js";
 
 function repositoryInput(input: Record<string, unknown>): string {
   return typeof input.repository === "string" ? input.repository : "";
@@ -106,6 +106,18 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     run: async (input, context) => {
       const result = await service.checkoutBranch(repositoryInput(input), String(input.branch ?? ""), context.signal);
       return { summary: "Switched " + result.repository + " to " + result.branch + ".", changed: true, data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.create-branch", {
+    describe: (input) => {
+      const repository = parseRepositoryIdentifier(repositoryInput(input)).identifier;
+      const branch = validateGitBranchName(input.branch);
+      return "Would create and switch to branch " + branch + " in " + repository + ".";
+    },
+    run: async (input, context) => {
+      const result = await service.createBranch(repositoryInput(input), String(input.branch ?? ""), context.signal);
+      return { summary: "Created and switched " + result.repository + " to branch " + result.branch + ".", changed: true, data: result };
     },
   });
 
