@@ -16,6 +16,14 @@
       "access": "user",
       "permission": "gh-auth.use",
       "note": "Lists repositories visible to the configured GitHub identity."
+    },
+    "POST /plugin-api/gh-auth/repositories/clone": {
+      "access": "user",
+      "permission": "gh-auth.manage",
+      "body": {
+        "repository": "octocat/hello-world"
+      },
+      "note": "Clones through the registered change-risk operation; administrator permission required."
     }
   }
 }
