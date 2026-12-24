@@ -41,7 +41,7 @@ Remaining: verify token permissions and actual GitHub API/CLI behavior with a le
 
 - Plugin-managed local repository discovery.
 - GitHub HTTPS clone using the fixed GitHub CLI credential helper.
-- Status, diff summary, branches, and recent history.
+- Status, bounded diff patches, branches, and recent history.
 - Canonical path checks, symlink rejection, and per-repository mutation lock.
 
 Remaining: test path attacks, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
