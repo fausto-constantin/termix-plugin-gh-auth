@@ -83,7 +83,8 @@ Remaining: mutation UI is deliberately deferred until host approval behavior is 
 - Additive Dockerfile extending ghcr.io/termix-ssh/termix:latest.
 - Installs Git and GitHub CLI.
 - Compose override injects GITHUB_TOKEN from deployment secrets.
-- Deployment and secret-rotation guide.\n- Declared compatibility matrix and operator handover/release checklist.
+- Deployment and secret-rotation guide.
+- Declared compatibility matrix and operator handover/release checklist.
 
 Remaining: build the image, verify entrypoint/data volume/runtime user, run non-production integration tests, complete security review, and prepare operator handover.
 
