@@ -54,7 +54,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 ## Authorization and per-user workspace
 
 - `gh-auth.use` allows authentication/read operations and is assigned to administrators by default; administrators may grant it to selected users.
-- `gh-auth.manage` is required for clone, checkout, fetch, pull, commit, and push; it is assigned to administrators by default.
+- `gh-auth.manage` is required for clone, file writes/deletion, branch creation/checkout, fetch, pull, commit, and push; it is assigned to administrators by default. File deletion is destructive-risk and relies on Termix host approval.
 - Routes enforce Termix RBAC. Operations declare their permission and risk.
 - Assistant availability declarations do not bypass Termix's policy. Unsigned plugin operations may remain disabled for assistant/MCP until an administrator allows them.
 - Each signed-in Termix actor receives a separate workspace directory derived from a SHA-256 digest of the actor ID. Anonymous/background calls without an actor are denied workspace access.
