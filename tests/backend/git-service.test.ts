@@ -243,6 +243,8 @@ describe("per-user repository workspace isolation", () => {
       await expect(fs.lstat(path.join(repositoryPath, "src", "remove.ts"))).rejects.toMatchObject({ code: "ENOENT" });
       await expect(service.deleteFile("octocat/hello-world", "linked.txt")).rejects.toMatchObject({ code: "workspace_violation" });
       await expect(service.deleteFile("octocat/hello-world", "src")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.deleteFile("octocat/hello-world", "missing/file.ts")).rejects.toMatchObject({ code: "file_not_found" });
+      await expect(service.deleteFile("octocat/hello-world", "src/missing.ts")).rejects.toMatchObject({ code: "file_not_found" });
       await expect(fs.readFile(outside, "utf8")).resolves.toBe("keep me");
     } finally {
       await fs.rm(dataDir, { recursive: true, force: true });
