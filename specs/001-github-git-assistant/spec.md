@@ -1,0 +1,112 @@
+# Feature Specification: GitHub-authenticated Git assistant
+
+- **Feature ID:** 001
+- **Status:** Draft
+- **Product:** Termix GitHub Auth
+
+## Summary
+
+Provide a Termix-native, permission-gated interface for GitHub repository workflows. The plugin uses Git for working-tree operations and GitHub CLI for GitHub API and credential-helper integration. Termix Operations are the contract exposed to the AI assistant and other host surfaces.
+
+## User stories
+
+### US-001 — Configure GitHub access (P0)
+
+As a Termix administrator, I want to provide a GitHub token through the Termix deployment environment so that plugin operations can authenticate without exposing the credential to users.
+
+**Acceptance scenarios**
+- Given no `GITHUB_TOKEN` is configured, when the plugin checks readiness, then it reports a configuration-required state without crashing or exposing environment details.
+- Given a token is configured, when the plugin checks readiness, then it reports only safe authentication metadata (for example authenticated account/login if the provider response permits it).
+- The token never appears in route responses, operation results, frontend state, logs, or Git remote URLs.
+
+### US-002 — Discover repositories (P0)
+
+As an authorized user or assistant, I want to list repositories accessible to the configured GitHub identity so that I can select a project to work on.
+
+**Acceptance scenarios**
+- Given a valid token, repository listing returns bounded, structured repository metadata.
+- Given an invalid or insufficient token, the operation returns a safe authentication/authorization error.
+- Inputs for pagination, sort, and filters are validated and bounded.
+
+### US-003 — Clone into managed workspace (P0)
+
+As an authorized user, I want to clone a selected GitHub repository into the plugin workspace.
+
+**Acceptance scenarios**
+- Only supported GitHub HTTPS or explicitly allowed SSH remote forms are accepted; initial default should be HTTPS.
+- Destination is derived from validated owner/repository identifiers or safely resolved beneath the workspace.
+- Existing destinations are not overwritten.
+- Clone is time-bounded, output-bounded, and serialized against conflicting operations.
+- Token is not inserted into the clone URL.
+
+### US-004 — Inspect repository state (P0)
+
+As a developer or assistant, I want to inspect status, diff, branches, and recent commits to understand the current working tree.
+
+**Acceptance scenarios**
+- Repository identifier resolves only to a repository beneath the managed workspace.
+- Read operations do not modify repository state.
+- Diff and log output have explicit size and count limits.
+- Sensitive remote URL credentials are redacted before output.
+
+### US-005 — Perform collaboration changes (P1)
+
+As an authorized developer, I want to switch branches, fetch/pull, commit, and push through explicit operations.
+
+**Acceptance scenarios**
+- Each mutation has a dedicated operation with validated inputs.
+- Each mutation is declared with an appropriate change risk and permission.
+- Commit author configuration is controlled by plugin/admin policy, not arbitrary untrusted values.
+- Push targets are restricted to approved GitHub remotes and do not permit force push.
+- Operation results summarize the change without returning secrets.
+
+### US-006 — Use Git through the AI assistant (P0)
+
+As a user, I want the assistant to call explicit Git operations so that it can inspect a repository and help with development without unrestricted shell access.
+
+**Acceptance scenarios**
+- Every assistant-capable operation is declared in the manifest and registered by the backend.
+- Read and mutation operations are distinguishable by risk and permission.
+- Host authorization and approval policies are respected.
+- No operation accepts arbitrary executable names or arbitrary command-line arguments.
+
+### US-007 — Understand connection and workspace status (P1)
+
+As a user, I want a plugin tab showing authentication readiness, available repositories, and local workspace state.
+
+**Acceptance scenarios**
+- UI reports missing binary, missing token, authentication failure, and ready states distinctly.
+- UI never receives the token.
+- Loading, empty, error, and partial-result states are accessible and localized.
+
+## Functional requirements
+
+- **FR-001:** Declare `GITHUB_TOKEN` in the plugin manifest as secret; requiredness must be chosen to allow safe activation when unconfigured, with readiness reported explicitly.
+- **FR-002:** Use `ctx.process.run` with fixed executable names and argument arrays; no shell.
+- **FR-003:** Explicitly provide child-process env values needed by GitHub CLI.
+- **FR-004:** Use a Git credential helper integration; never persist plaintext token credentials.
+- **FR-005:** Store data under the plugin-owned data directory.
+- **FR-006:** Canonicalize paths and reject traversal and symlink escape.
+- **FR-007:** Enforce process timeout, output cap, and concurrency cap.
+- **FR-008:** Register only declared operations and validate all inputs at the operation boundary.
+- **FR-009:** Use route RBAC and manifest permission definitions for UI/API access.
+- **FR-010:** Return stable structured errors with safe user-facing messages.
+- **FR-011:** Redact token and authorization material from all output.
+- **FR-012:** Add OpenAPI comments, authz entries, and tests for each route.
+
+## Constraints
+
+- Termix plugin API 2 and installed SDK types are authoritative.
+- The backend must use only public plugin SDK APIs.
+- The frontend runs in a sandboxed frame and can call only plugin routes.
+- Child-process environment is minimal; required env values must be passed explicitly.
+- Initial scope is local plugin-managed workspaces, not arbitrary Termix hosts.
+- The plugin must not alter Termix core or its upstream Docker startup behavior.
+
+## Out of scope
+
+Arbitrary shell, remote SSH host command execution, destructive Git operations, force push, hard reset, workflow/deployment control, and unreviewed multi-account credential brokering.
+
+## Definition of done
+
+A story is done only when implementation, authorization, localization, automated coverage, documentation, changelog, and required verification are complete. The feature is not production-test-ready merely because code compiles; security acceptance criteria and owner-authorized verification are required.
