@@ -257,7 +257,7 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async listRemoteRepositories(limit = 30, signal) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new GitServiceError("Repository limit must be between 1 and 100.", "invalid_input");
-      const result = await run("gh", ["repo", "list", "--limit", String(limit), "--json", "nameWithOwner,description,isPrivate,url"], { githubAuth: true, signal });
+      const result = await run("gh", ["api", "user/repos", "-F", "per_page=" + limit, "-F", "page=1", "--jq", "[.[] | {nameWithOwner: .full_name, description: .description, isPrivate: .private, url: .html_url}]"], { githubAuth: true, signal });
       let parsed: unknown;
       try { parsed = JSON.parse(result.stdout); } catch { throw new GitServiceError("GitHub returned an invalid repository response.", "invalid_response"); }
       if (!Array.isArray(parsed)) throw new GitServiceError("GitHub returned an invalid repository list.", "invalid_response");
