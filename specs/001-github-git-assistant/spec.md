@@ -45,7 +45,7 @@ As a developer or assistant, I want to inspect status, diff, branches, and recen
 
 **Acceptance scenarios**
 - Repository identifier resolves only to a repository beneath the managed workspace.
-- Read operations do not modify repository state.
+- Read operations do not modify repository state.\n- A file read is restricted to a validated repository-relative path at HEAD, rejects Git metadata paths and traversal, and is output-bounded.
 - Diff and log output have explicit size and count limits.
 - Sensitive remote URL credentials are redacted before output.
 
