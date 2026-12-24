@@ -329,7 +329,7 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async repositoryDiff(identifier, signal) {
-      const result = await git(identifier, ["--no-ext-diff", "--no-textconv", "diff", "HEAD", "--stat", "--"], { signal });
+      const result = await git(identifier, ["--no-ext-diff", "--no-textconv", "diff", "HEAD", "--"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, diff: result.stdout.trim() };
     },
 
