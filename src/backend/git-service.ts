@@ -471,7 +471,10 @@ export function createGitService(ctx: PluginContext): GitService {
       }
       if (buffer.byteLength > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
       if (buffer.includes(0)) throw new GitServiceError("Binary files are not returned by the repository read operation.", "binary_file_not_supported");
-      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content: buffer.toString("utf8") };
+      let content: string;
+      try { content = new TextDecoder("utf-8", { fatal: true }).decode(buffer); }
+      catch { throw new GitServiceError("Only valid UTF-8 text files can be read.", "binary_file_not_supported"); }
+      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content };
     },
 
     async writeFile(identifier, filePath, content, signal) {
