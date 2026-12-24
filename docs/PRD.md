@@ -132,7 +132,7 @@ The initial product is acceptable for production testing only when all P0 requir
 | Termix SDK capability constraints for child processes | Use `ctx.process.run` with `process:spawn`; SDK capability checks are not a substitute for OS/container isolation. |
 | Token permission model | Validate fine-grained token permissions for repository listing, clone, pull, and push. |
 | GitHub CLI availability in Termix image | Additive custom image; document image update cadence. |
-| Shared workspace | Initial release explicitly shares cloned repositories among users with `gh-auth.use`; mutations require `gh-auth.manage`. Do not grant read access to untrusted users. Per-user isolation is deferred. |
+| Per-user workspace | Each signed-in Termix actor receives a separate managed repository directory. The deployment GitHub token remains shared. |
 | Concurrent operations on one working tree | Per-repository operation lock and bounded concurrency. |
 | AI mutation approval semantics | Confirm exact host Operations risk/approval behavior from SDK guide and tests. |
 | GitHub Enterprise support | Keep out of initial scope until base GitHub.com path is stable. |
