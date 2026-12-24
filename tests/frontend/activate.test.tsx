@@ -34,7 +34,7 @@ describe(manifest.id + " activate", () => {
     expect(rendered.registered.railItems()).toEqual([
       expect.objectContaining({
         id: "workspace",
-        permission: "gh-auth.use",
+        permission: "use",
       }),
     ]);
   });
