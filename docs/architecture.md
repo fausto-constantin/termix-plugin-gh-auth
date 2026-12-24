@@ -92,7 +92,7 @@ Errors are normalized to categories such as `configuration_missing`, `binary_mis
 
 ## 10. Deployment architecture
 
-The official image is `ghcr.io/termix-ssh/termix:latest`. Its runtime is based on Node 26 slim and its entrypoint starts the Termix plugin launcher. The repository's additive Dockerfile installs Git and GitHub CLI while preserving the upstream entrypoint, command, and data volume. The plugin process receives the token only because it is declared in the manifest.
+The official image is `ghcr.io/termix-ssh/termix:latest`. Its runtime is based on Node 26 slim and its entrypoint starts the Termix plugin launcher. The repository's additive Dockerfile installs Git and GitHub CLI while preserving the upstream entrypoint, command, and data volume. The Termix process receives the token through the deployment environment. The manifest declaration documents and validates the setting but does not isolate it to this plugin.
 
 ## 11. Future extension points
 
