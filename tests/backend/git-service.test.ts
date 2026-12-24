@@ -104,12 +104,18 @@ describe("per-user repository workspace isolation", () => {
   });
 
   it("refuses workspace access without a Termix actor", async () => {
-    const mock: MockPluginContext = createMockCtx({
-      pluginId: manifest.id,
-      manifest,
-      capabilities: manifest.capabilities,
-      dataDir: await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-anon-")),
-    });
-    await expect(createGitService(mock.ctx).listLocalRepositories()).rejects.toMatchObject({ code: "actor_required" });
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-anon-"));
+    try {
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        dataDir,
+      });
+      await expect(createGitService(mock.ctx).listLocalRepositories()).rejects.toMatchObject({ code: "actor_required" });
+      await expect(fs.stat(path.join(dataDir, "repositories"))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
   });
 });
