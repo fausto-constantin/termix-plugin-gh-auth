@@ -1,71 +1,71 @@
 # Engineering Tasks: GitHub-authenticated Git assistant
 
-Task status is intentionally initialized as **not started**. Update checkboxes only when implementation is present in the repository and reviewed. Verification tasks must remain pending until the project owner authorizes that phase.
+Checkboxes indicate implementation/documentation work present and reviewed at source level. They do not indicate tests, builds, runtime validation, or production acceptance. Verification tasks remain pending until the project owner authorizes that phase.
 
 ## Phase 0 — Product and repository foundation
 
-- [ ] T001 Replace starter manifest identity, author, repository, docs, icon, feature descriptions, and localized plugin metadata.
-- [ ] T002 Rename all starter identifiers, routes, tab IDs, permission IDs, and test fixtures consistently.
-- [ ] T003 Remove the notes example and obsolete database tables/migrations if no longer needed; regenerate migrations only if a database schema remains.
-- [ ] T004 Confirm SDK guide, capabilities, process API, files API, operation schemas, and sandbox constraints from installed SDK types.
-- [ ] T005 Record final operation IDs, permissions, and risk classification.
+- [x] T001 Replace starter manifest identity, author, repository, docs, icon, feature descriptions, and localized plugin metadata.
+- [x] T002 Rename all starter identifiers, routes, tab IDs, permission IDs, and test fixtures consistently.
+- [x] T003 Remove the notes example and obsolete database tables/migrations if no longer needed; regenerate migrations only if a database schema remains.
+- [x] T004 Confirm SDK guide, capabilities, process API, files API, operation schemas, and sandbox constraints from installed SDK types.
+- [x] T005 Record final operation IDs, permissions, and risk classification.
 
 ## Phase 1 — Configuration and security foundation
 
-- [ ] T010 Declare `GITHUB_TOKEN` as a secret environment variable in the manifest.
-- [ ] T011 Implement safe configuration readiness checks and non-sensitive error states.
-- [ ] T012 Implement fixed-executable process adapter for `git` and `gh`.
-- [ ] T013 Add timeout, cancellation, output limits, concurrency limits, and structured process errors.
-- [ ] T014 Add token redaction for stdout, stderr, exceptions, and operation summaries.
-- [ ] T015 Implement plugin-owned workspace root and canonical path/symlink containment.
-- [ ] T016 Define per-user repository ownership and access-control behavior.
+- [x] T010 Declare `GITHUB_TOKEN` as a secret environment variable in the manifest.
+- [x] T011 Implement safe configuration readiness checks and non-sensitive error states.
+- [x] T012 Implement fixed-executable process adapter for `git` and `gh`.
+- [x] T013 Add timeout, cancellation, output limits, concurrency limits, and structured process errors.
+- [x] T014 Add token redaction for stdout, stderr, exceptions, and operation summaries.
+- [x] T015 Implement plugin-owned workspace root and canonical path/symlink containment.
+- [x] T016 Define initial shared-workspace access policy (gh-auth.use for reads; administrator-only gh-auth.manage for mutations); per-user isolation is deferred.
 - [ ] T017 Add process, secret, and workspace security tests.
 
 ## Phase 2 — GitHub adapter
 
-- [ ] T020 Implement GitHub CLI authentication status.
-- [ ] T021 Implement safe authenticated identity lookup.
-- [ ] T022 Implement bounded repository discovery with pagination validation.
-- [ ] T023 Map GitHub CLI/API failures into stable plugin error categories.
+- [x] T020 Implement GitHub CLI authentication status.
+- [x] T021 Implement safe authenticated identity lookup.
+- [x] T022 Implement bounded repository discovery with pagination validation.
+- [x] T023 Map GitHub CLI/API failures into stable plugin error categories.
 - [ ] T024 Add token permission and missing-binary test coverage.
 
 ## Phase 3 — Git adapter and repository workflows
 
-- [ ] T030 Implement repository registration and local repository discovery.
-- [ ] T031 Implement status and bounded diff inspection.
-- [ ] T032 Implement branch listing and recent history.
-- [ ] T033 Implement GitHub-only clone validation and safe destination creation.
-- [ ] T034 Implement branch checkout and fetch/pull.
-- [ ] T035 Implement commit with controlled identity and validated message.
-- [ ] T036 Implement push to an approved remote without force options.
-- [ ] T037 Add per-repository mutation locks and operation conflict handling.
+- [x] T030 Implement repository registration and local repository discovery.
+- [x] T031 Implement status and bounded diff inspection.
+- [x] T032 Implement branch listing and recent history.
+- [x] T033 Implement GitHub-only clone validation and safe destination creation.
+- [x] T034 Implement branch checkout and fetch/pull.
+- [x] T035 Implement commit with controlled identity and validated message.
+- [x] T036 Implement push to an approved remote without force options.
+- [x] T037 Add per-repository mutation locks and operation conflict handling.
 - [ ] T038 Add Git adapter tests for success, failure, timeout, malformed input, and path attacks.
 
 ## Phase 4 — Termix operations and routes
 
-- [ ] T040 Declare assistant-capable operations in `manifest.json`.
-- [ ] T041 Register every declared operation and validate inputs at the handler boundary.
-- [ ] T042 Apply read/change risk classifications and permissions.
-- [ ] T043 Add RBAC-protected UI routes with OpenAPI documentation.
-- [ ] T044 Update `authz.json` for every route and permission.
+- [x] T040 Declare assistant-capable operations in `manifest.json`.
+- [x] T041 Register every declared operation and validate inputs at the handler boundary.
+- [x] T042 Apply read/change risk classifications and permissions.
+- [x] T043 Add RBAC-protected UI routes with OpenAPI documentation.
+- [x] T044 Update `authz.json` for every route and permission.
 - [ ] T045 Add operation registration, authorization, and route tests.
 
 ## Phase 5 — Frontend
 
-- [ ] T050 Replace starter tab with a GitHub connection and repository workspace view.
-- [ ] T051 Add authentication readiness and missing-binary states.
-- [ ] T052 Add repository discovery and local workspace views.
+- [x] T050 Replace starter tab with a GitHub connection and repository workspace view.
+- [x] T051 Add authentication readiness and missing-binary states.
+- [x] T052 Add repository discovery and local workspace views.
 - [ ] T053 Add status/diff/history views with bounded rendering.
 - [ ] T054 Add mutation controls only where the operation's risk/approval model permits.
-- [ ] T055 Localize all UI strings and preserve frame sandbox tests.
+- [x] T055 Localize all UI strings and preserve frame sandbox tests.
 
 ## Phase 6 — Deployment and documentation
 
-- [ ] T060 Add additive Termix image extension for Git and GitHub CLI.
-- [ ] T061 Verify upstream image tag, entrypoint, runtime user, and persistent volume contract.
-- [ ] T062 Document Compose secret injection and secret-manager alternatives.
+- [x] T060 Add additive Termix image extension for Git and GitHub CLI.
+- [x] T061 Verify upstream image tag, entrypoint, runtime user, and persistent volume contract.
+- [x] T062 Document Compose secret injection and secret-manager alternatives.
 - [ ] T063 Document GitHub token permission requirements and rotation/revocation.
-- [ ] T064 Synchronize README, PRD, Spec Kit, architecture, security, testing, roadmap, changelog, and AGENTS.
+- [x] T064 Synchronize README, PRD, Spec Kit, architecture, security, testing, roadmap, changelog, and AGENTS.
 
 ## Phase 7 — Owner-authorized verification and release
 
