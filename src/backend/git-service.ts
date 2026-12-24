@@ -641,8 +641,8 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async pullRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
-        await assertGitHubOrigin(identifier);
         await assertSafeGitConfiguration(identifier, signal);
+        await assertGitHubOrigin(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
@@ -670,8 +670,8 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async pushChanges(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
-        const remote = await assertGitHubOrigin(identifier, signal);
         await assertSafeGitConfiguration(identifier, signal);
+        const remote = await assertGitHubOrigin(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pushing.", "invalid_branch");
