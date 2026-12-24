@@ -21,13 +21,13 @@ export interface GitHubRepository {
 }
 
 export interface GitService {
-  authStatus(): Promise<{ configured: boolean; authenticated: boolean; login?: string; error?: string }>;
-  listRemoteRepositories(limit?: number): Promise<GitHubRepository[]>;
-  listLocalRepositories(): Promise<Array<{ repository: string; path: string }>>;
-  cloneRepository(repository: string): Promise<{ repository: string; path: string }>;
-  repositoryStatus(repository: string): Promise<{ repository: string; status: string }>;
-  repositoryDiff(repository: string): Promise<{ repository: string; diff: string }>;
-  repositoryBranches(repository: string): Promise<{ repository: string; branches: string[] }>;
+  authStatus(signal?: AbortSignal): Promise<{ configured: boolean; authenticated: boolean; login?: string; error?: string }>;
+  listRemoteRepositories(limit?: number, signal?: AbortSignal): Promise<GitHubRepository[]>;
+  listLocalRepositories(signal?: AbortSignal): Promise<Array<{ repository: string; path: string }>>;
+  cloneRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; path: string }>;
+  repositoryStatus(repository: string, signal?: AbortSignal): Promise<{ repository: string; status: string }>;
+  repositoryDiff(repository: string, signal?: AbortSignal): Promise<{ repository: string; diff: string }>;
+  repositoryBranches(repository: string, signal?: AbortSignal): Promise<{ repository: string; branches: string[] }>;
   repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
   fetchRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; fetched: boolean }>;
@@ -179,6 +179,20 @@ export function createGitService(ctx: PluginContext): GitService {
     return real;
   };
 
+  const assertGitHubOrigin = async (identifier: string): Promise<string> => {
+    const result = await git(identifier, ["remote", "get-url", "origin"]);
+    let remote: URL;
+    try { remote = new URL(result.stdout.trim()); } catch {
+      throw new GitServiceError("The origin remote must be a GitHub HTTPS URL.", "remote_not_allowed");
+    }
+    if (remote.protocol !== "https:" || remote.hostname !== "github.com" || remote.username || remote.password || remote.port) {
+      throw new GitServiceError("Only credential-free GitHub HTTPS origin remotes are supported.", "remote_not_allowed");
+    }
+    const match = /^\\/([A-Za-z0-9][A-Za-z0-9-]{0,37}[A-Za-z0-9])\\/([A-Za-z0-9_.-]{1,100})(?:\\.git)?$/.exec(remote.pathname);
+    if (!match) throw new GitServiceError("The origin remote is not a supported GitHub repository URL.", "remote_not_allowed");
+    return match[1] + "/" + match[2];
+  };
+
   const git = async (identifier: string, args: string[], options: { timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {}) => {
     const cwd = await repoPath(identifier);
     const prefix = options.githubAuth
@@ -188,10 +202,10 @@ export function createGitService(ctx: PluginContext): GitService {
   };
 
   return {
-    async authStatus() {
+    async authStatus(signal) {
       if (!token) return { configured: false, authenticated: false, error: "GITHUB_TOKEN is not configured." };
       try {
-        const result = await run("gh", ["api", "user", "--jq", ".login"], { githubAuth: true });
+        const result = await run("gh", ["api", "user", "--jq", ".login"], { githubAuth: true, signal });
         const login = result.stdout.trim();
         if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) throw new GitServiceError("GitHub returned an unexpected account identity.", "invalid_response");
         return { configured: true, authenticated: true, login };
@@ -201,9 +215,9 @@ export function createGitService(ctx: PluginContext): GitService {
       }
     },
 
-    async listRemoteRepositories(limit = 30) {
+    async listRemoteRepositories(limit = 30, signal) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new GitServiceError("Repository limit must be between 1 and 100.", "invalid_input");
-      const result = await run("gh", ["repo", "list", "--limit", String(limit), "--json", "nameWithOwner,description,isPrivate,url"], { githubAuth: true });
+      const result = await run("gh", ["repo", "list", "--limit", String(limit), "--json", "nameWithOwner,description,isPrivate,url"], { githubAuth: true, signal });
       let parsed: unknown;
       try { parsed = JSON.parse(result.stdout); } catch { throw new GitServiceError("GitHub returned an invalid repository response.", "invalid_response"); }
       if (!Array.isArray(parsed)) throw new GitServiceError("GitHub returned an invalid repository list.", "invalid_response");
@@ -216,7 +230,7 @@ export function createGitService(ctx: PluginContext): GitService {
       });
     },
 
-    async listLocalRepositories() {
+    async listLocalRepositories(_signal) {
       const root = await workspace();
       const entries = await fs.readdir(root, { withFileTypes: true });
       const repositories: Array<{ repository: string; path: string }> = [];
@@ -233,7 +247,7 @@ export function createGitService(ctx: PluginContext): GitService {
       return repositories;
     },
 
-    async cloneRepository(identifier) {
+    async cloneRepository(identifier, signal) {
       const parsed = parseRepositoryIdentifier(identifier);
       const root = await workspace();
       const destination = path.join(root, `${parsed.owner}__${parsed.name}`);
@@ -245,22 +259,22 @@ export function createGitService(ctx: PluginContext): GitService {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
       const remote = `https://github.com/${parsed.identifier}.git`;
-      await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true });
+      await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true, signal });
       return { repository: parsed.identifier, path: path.relative(root, destination) };
     },
 
-    async repositoryStatus(identifier) {
-      const result = await git(identifier, ["status", "--short", "--branch"]);
+    async repositoryStatus(identifier, signal) {
+      const result = await git(identifier, ["status", "--short", "--branch"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, status: result.stdout.trim() };
     },
 
-    async repositoryDiff(identifier) {
-      const result = await git(identifier, ["diff", "--stat", "--"]);
+    async repositoryDiff(identifier, signal) {
+      const result = await git(identifier, ["diff", "HEAD", "--stat", "--"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, diff: result.stdout.trim() };
     },
 
-    async repositoryBranches(identifier) {
-      const result = await git(identifier, ["branch", "--list", "--format=%(refname:short)"]);
+    async repositoryBranches(identifier, signal) {
+      const result = await git(identifier, ["branch", "--list", "--format=%(refname:short)"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, branches: result.stdout.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 200) };
     },
 
@@ -272,6 +286,48 @@ export function createGitService(ctx: PluginContext): GitService {
         return { hash: (hash ?? "").slice(0, 40), subject: (subject ?? "").slice(0, 300), date: (date ?? "").slice(0, 20) };
       });
       return { repository: parseRepositoryIdentifier(identifier).identifier, commits };
+    },
+
+    async checkoutBranch(identifier, branch, signal) {
+      if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
+        throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
+      }
+      await git(identifier, ["switch", "--", branch], { signal });
+      return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
+    },
+
+    async fetchRepository(identifier, signal) {
+      await assertGitHubOrigin(identifier);
+      await git(identifier, ["fetch", "--prune", "origin"], { githubAuth: true, timeoutMs: 120_000, signal });
+      return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
+    },
+
+    async pullRepository(identifier, signal) {
+      await assertGitHubOrigin(identifier);
+      const current = await git(identifier, ["branch", "--show-current"], { signal });
+      const branch = current.stdout.trim();
+      if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
+      await git(identifier, ["pull", "--ff-only", "origin", branch], { githubAuth: true, timeoutMs: 120_000, signal });
+      return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
+    },
+
+    async commitChanges(identifier, message, signal) {
+      if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\\u0000")) {
+        throw new GitServiceError("Commit message must contain 1 to 500 characters.", "invalid_input");
+      }
+      await git(identifier, ["add", "-A", "--"], { signal });
+      await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--no-gpg-sign", "-m", message.trim()], { signal });
+      const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
+      return { repository: parseRepositoryIdentifier(identifier).identifier, commit: hash.stdout.trim() };
+    },
+
+    async pushChanges(identifier, signal) {
+      const remote = await assertGitHubOrigin(identifier);
+      const current = await git(identifier, ["branch", "--show-current"], { signal });
+      const branch = current.stdout.trim();
+      if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pushing.", "invalid_branch");
+      await git(identifier, ["push", "--porcelain", "origin", "HEAD:refs/heads/" + branch], { githubAuth: true, timeoutMs: 120_000, signal });
+      return { repository: remote, branch };
     },
   };
 }
