@@ -1,44 +1,52 @@
 {
-  "id": "hello-world",
-  "name": "Hello World",
-  "version": "1.0.0",
-  "description": "A minimal Termix plugin: one tab, one route, one setting and one table.",
+  "$schema": "./node_modules/@termix-ssh/plugin-sdk/schema/manifest.schema.json",
+  "id": "gh-auth",
+  "name": "GitHub Auth",
+  "version": "0.1.0",
+  "description": "Secure GitHub authentication and managed Git repository operations for Termix.",
   "author": {
-    "name": "Your Name"
+    "name": "Fausto Constantin"
   },
   "license": "Apache-2.0",
-  "repository": "https://github.com/your-org/termix-plugin-hello-world",
-  "docs": "https://github.com/your-org/termix-plugin-hello-world/tree/main/docs",
+  "repository": "https://github.com/fausto-constantin/termix-plugin-gh-auth",
+  "docs": "https://github.com/fausto-constantin/termix-plugin-gh-auth/tree/main/docs",
   "category": "Productivity",
-  "icon": "Hand",
+  "icon": "GitBranch",
   "features": [
-    "A tab opened from the sidebar",
-    "An admin setting",
-    "A table of greetings",
-    "An action other parts of Termix can run"
+    "GitHub authentication through a deployment-provided secret",
+    "Discover repositories accessible to the configured GitHub identity",
+    "Clone repositories into a plugin-managed workspace",
+    "Inspect Git status, diffs, branches and recent history",
+    "Typed Git operations for Termix and its AI assistant"
   ],
-  "env": [],
+  "env": [
+    {
+      "name": "GITHUB_TOKEN",
+      "description": "GitHub token used by GitHub CLI and Git HTTPS credential operations.",
+      "required": false,
+      "secret": true
+    }
+  ],
   "engine": {
-    "termix": ">=26.11.2-0",
+    "termix": ">=26.11.1-0",
     "api": "^2.0.0"
   },
   "capabilities": [
-    "db:own",
+    "files:own",
     "network:serve",
     "ui:surface",
-    "operations:provide"
+    "operations:provide",
+    "process:spawn"
   ],
-  "sandbox": {
-    "schedules": [],
-    "events": []
-  },
   "contributes": {
     "tabs": [
       {
-        "id": "hello-world",
+        "id": "workspace",
         "titleKey": "tab.title",
-        "icon": "Hand",
-        "openFrom": ["rail"]
+        "icon": "GitBranch",
+        "openFrom": [
+          "rail"
+        ]
       }
     ],
     "permissions": [
@@ -46,61 +54,174 @@
         "name": "use",
         "titleKey": "permissions.use.title",
         "descriptionKey": "permissions.use.description",
-        "defaultRoles": ["admin", "user"]
+        "defaultRoles": [
+          "admin",
+          "user"
+        ]
       }
     ],
-    "settings": {
-      "admin": [
-        {
-          "key": "greeting",
-          "type": "string",
-          "labelKey": "settings.admin.greeting.label",
-          "descriptionKey": "settings.admin.greeting.description",
-          "default": "Hello"
-        }
-      ]
-    },
     "operations": {
       "actions": [
         {
-          "id": "hello-world.count-notes",
-          "titleKey": "operations.count.title",
+          "id": "gh-auth.auth-status",
+          "titleKey": "operations.authStatus.title",
+          "descriptionKey": "operations.authStatus.description",
           "scope": "server",
           "risk": "read",
           "permission": "use",
           "surfaces": {
-            "palette": false
+            "assistant": true
           }
         },
         {
-          "id": "hello-world.add-note",
-          "titleKey": "operations.add.title",
-          "icon": "Plus",
+          "id": "gh-auth.list-remote-repositories",
+          "titleKey": "operations.listRemote.title",
+          "descriptionKey": "operations.listRemote.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "limit",
+              "type": "number",
+              "labelKey": "operations.limit.label",
+              "min": 1,
+              "max": 100,
+              "default": 30
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.list-local-repositories",
+          "titleKey": "operations.listLocal.title",
+          "descriptionKey": "operations.listLocal.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.clone-repository",
+          "titleKey": "operations.clone.title",
+          "descriptionKey": "operations.clone.description",
+          "icon": "Download",
           "scope": "server",
           "risk": "change",
           "permission": "use",
           "dryRun": "describe",
+          "exclusive": true,
+          "timeoutMs": 180000,
           "inputs": [
             {
-              "key": "text",
+              "key": "repository",
               "type": "string",
-              "labelKey": "operations.add.text",
-              "required": true
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
             }
-          ]
-        }
-      ],
-      "signals": [
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
         {
-          "id": "hello-world.notes",
-          "titleKey": "operations.count.title",
-          "read": "hello-world.count-notes",
+          "id": "gh-auth.repository-status",
+          "titleKey": "operations.status.title",
+          "descriptionKey": "operations.status.description",
           "scope": "server",
-          "kind": "count"
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.repository-diff",
+          "titleKey": "operations.diff.title",
+          "descriptionKey": "operations.diff.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.repository-branches",
+          "titleKey": "operations.branches.title",
+          "descriptionKey": "operations.branches.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
+        },
+        {
+          "id": "gh-auth.repository-log",
+          "titleKey": "operations.log.title",
+          "descriptionKey": "operations.log.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "limit",
+              "type": "number",
+              "labelKey": "operations.limit.label",
+              "min": 1,
+              "max": 50,
+              "default": 10
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
         }
       ]
     }
   },
   "locales": "locales",
-  "platforms": ["linux", "win32", "darwin"]
+  "platforms": [
+    "linux"
+  ]
 }
