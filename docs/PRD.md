@@ -57,7 +57,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 - **Least privilege:** each operation does one well-defined thing.
 - **Secret handling:** credentials never reach browser state or user-visible output; all installed backend plugins remain inside the Termix process trust boundary.
 - **Explicit mutation:** writes are separately classified from reads.
-- **Safe defaults:** no destructive operations in the first release.
+- **Safe defaults:** no destructive Git history or repository cleanup operations; deleting one regular working-tree file is a separately declared destructive-risk action requiring manage permission and host approval.
 - **Traceability:** operation inputs and outcomes are understandable and auditable without recording secrets.
 - **Upstream compatibility:** use public SDK extension points and additive deployment adapters.
 - **Honest status:** UI and docs distinguish unavailable, configured, authenticated, and operational states.
@@ -74,7 +74,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 | FR-006 | Reject paths that escape the managed workspace, including symlink-based escapes. | P0 |
 | FR-007 | Provide typed read operations for authentication, repository discovery, status, bounded diffs, working-tree text-file reads/writes, branches, and history. | P0 |
 | FR-008 | Provide an approved clone workflow restricted to supported GitHub remotes. | P0 |
-| FR-009 | Provide separately permissioned mutation operations for working-tree file writes, branch creation/checkout, fetch/pull, commit, and push. | P1 |
+| FR-009 | Provide separately permissioned mutation operations for working-tree file writes/deletes, branch creation/checkout, fetch/pull, commit, and push. Single-file deletion is destructive-risk and cannot delete directories or symlinks. | P1 |
 | FR-010 | Expose declared operations to Termix surfaces, including AI assistant when supported/enabled by host policy. | P0 |
 | FR-011 | Bound subprocess timeout, stdout/stderr size, and concurrent work. | P0 |
 | FR-012 | Redact credentials from process output, errors, and logs. | P0 |
@@ -109,7 +109,7 @@ The initial product is acceptable for production testing only when all P0 requir
 - A token can never be retrieved from frontend routes, UI state, logs, or operation output.
 - Only declared executables and fixed operation templates can be invoked. Git's credential helper is a fixed plugin-owned helper command; caller-supplied shell/helper text is never accepted.
 - Repository paths cannot escape the plugin data directory, including through symlinks.
-- Reads and writes are separately authorized and correctly risk-classified.
+- Reads, writes, and single-file deletion are separately authorized and correctly risk-classified; file deletion requires destructive-risk approval.
 - Assistant actions are discoverable through Termix Operations and respect host permissions/approval.
 - Process failures, timeouts, cancellation, large output, and unavailable binaries produce bounded, structured errors.
 - Tests cover security boundaries, authorization, and representative success/failure paths.
