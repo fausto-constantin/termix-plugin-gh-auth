@@ -90,7 +90,7 @@ The UI should call plugin routes only. Route handlers use Termix RBAC and valida
 
 ## 9. Key technical risks
 
-- SDK process and filesystem capabilities must be declared. The plugin process is separate, but SDK capabilities are not a substitute for OS/container isolation.
+- SDK process and filesystem capabilities must be declared. Termix plugins run in-process without an OS sandbox; any backend plugin can read process.env and the GITHUB_TOKEN credential trust boundary includes all installed backend plugins.
 - The exact Git credential-helper command syntax must be validated.
 - GitHub fine-grained token permissions differ by API and Git transport behavior.
 - A shared service token can create a cross-user trust boundary; user/repository ownership must be explicit.
