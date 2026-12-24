@@ -98,6 +98,10 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
     }
     try {
       const outcome = await ctx.operations.run("gh-auth.clone-repository", { input: { repository } });
+      if (outcome.error) {
+        res.status(502).json(outcome);
+        return;
+      }
       res.status(outcome.approvalId ? 202 : 200).json(outcome);
     } catch (error) { sendError(res, error); }
   });
