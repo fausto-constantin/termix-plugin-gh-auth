@@ -99,7 +99,7 @@ As a user, I want a plugin tab showing authentication readiness, available repos
 
 - Termix plugin API 2 and installed SDK types are authoritative.
 - The backend must use only public plugin SDK APIs.
-- The frontend runs in the Termix plugin frame and can call only plugin routes. Termix API 2 runs backend plugins in a separate Node process, but SDK capabilities are not a substitute for OS/container isolation.
+- The frontend runs in the Termix plugin frame and can call only plugin routes. Termix backend plugins run in-process without an OS sandbox; all installed backend plugins are in the process.env credential trust boundary.
 - Child-process environment is minimal; required env values must be passed explicitly.
 - Initial scope is a shared local plugin-managed workspace for users granted `gh-auth.use`; mutations require admin-only `gh-auth.manage`. It is not arbitrary Termix hosts or per-user isolated workspaces.
 - The plugin must not alter Termix core or its upstream Docker startup behavior.
