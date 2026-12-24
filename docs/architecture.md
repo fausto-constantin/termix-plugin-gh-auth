@@ -85,7 +85,7 @@ Repositories are stored under the plugin's own data directory and named from val
 
 ## 8. Data and persistence
 
-No plugin database is required for the current feature set. Git working trees live in the plugin data directory. The starter notes schema and migrations have been removed. Tokens and credential-helper output are never persisted.
+No plugin database is required for the current feature set. Git working trees live in per-actor subdirectories in the plugin data directory. The starter notes schema and migrations have been removed. Tokens and credential-helper output are never persisted. Pre-isolation shared workspace folders are not automatically migrated.
 
 ## 9. Error model
 
