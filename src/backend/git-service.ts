@@ -336,13 +336,13 @@ export function createGitService(ctx: PluginContext): GitService {
     const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
     const configuredKeys = result.stdout.split("\n").map((key) => key.trim()).filter(Boolean);
     const blockedKeys = configuredKeys.filter((key) =>
-      /^filter\\..+\\.(clean|smudge|process)$/i.test(key)
-      || /^http(?:\\..+)?\\.(proxy|extraheader|sslverify|sslcainfo|sslcapath)$/i.test(key)
-      || /^remote\\.origin\\.(uploadpack|receivepack|proxy|vcs)$/i.test(key)
-      || /^core\\.(askpass|sshcommand|worktree|attributesfile)$/i.test(key)
-      || /^credential\\./i.test(key)
-      || /^url\\..+\\.(insteadof|pushinsteadof)$/i.test(key)
-      || /^include(?:if\\..+)?\\.path$/i.test(key)
+      /^filter\..+\.(clean|smudge|process)$/i.test(key)
+      || /^http(?:\..+)?\.(proxy|extraheader|sslverify|sslcainfo|sslcapath)$/i.test(key)
+      || /^remote\.origin\.(uploadpack|receivepack|proxy|vcs)$/i.test(key)
+      || /^core\.(askpass|sshcommand|worktree|attributesfile)$/i.test(key)
+      || /^credential\./i.test(key)
+      || /^url\..+\.(insteadof|pushinsteadof)$/i.test(key)
+      || /^include(?:if\..+)?\.path$/i.test(key)
     );
     if (blockedKeys.length > 0) {
       throw new GitServiceError("Repository config contains external filters, includes, credential helpers, URL rewrites, transport overrides, or worktree redirection; this operation is disabled.", "repository_config_not_allowed");
