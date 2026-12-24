@@ -32,7 +32,7 @@ export interface GitService {
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
   fetchRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; fetched: boolean }>;
   pullRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
-  commitChanges(repository: string, message: string, signal?: AbortSignal): Promise<{ repository: string; commit: string }>;
+  commitChanges(repository: string, message: string, paths: string[], signal?: AbortSignal): Promise<{ repository: string; commit: string }>;
   pushChanges(repository: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
 }
 
@@ -68,6 +68,7 @@ function safeOutput(value: string, token: string | undefined): string {
 export function createGitService(ctx: PluginContext): GitService {
   const token = process.env.GITHUB_TOKEN?.trim() || undefined;
   let workspacePromise: Promise<string> | undefined;
+  const activeClones = new Set<string>();
 
   const workspace = async (): Promise<string> => {
     workspacePromise ??= (async () => {
@@ -83,6 +84,7 @@ export function createGitService(ctx: PluginContext): GitService {
     args: string[],
     options: { cwd?: string; timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {},
   ): Promise<CommandResult> => {
+    if (options.signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
     if (options.githubAuth && !token) {
       throw new GitServiceError("Configure GITHUB_TOKEN in the Termix deployment environment.", "configuration_missing");
     }
@@ -196,8 +198,8 @@ export function createGitService(ctx: PluginContext): GitService {
   const git = async (identifier: string, args: string[], options: { timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {}) => {
     const cwd = await repoPath(identifier);
     const prefix = options.githubAuth
-      ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null"]
-      : ["-c", "core.hooksPath=/dev/null"];
+      ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+      : ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"];
     return run("git", [...prefix, "-C", cwd, ...args], { timeoutMs: options.timeoutMs, githubAuth: options.githubAuth, signal: options.signal });
   };
 
@@ -250,7 +252,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async cloneRepository(identifier, signal) {
       const parsed = parseRepositoryIdentifier(identifier);
       const root = await workspace();
-      const destination = path.join(root, `${parsed.owner}__${parsed.name}`);
+      const destination = path.join(root, parsed.owner + "__" + parsed.name);
       try {
         await fs.lstat(destination);
         throw new GitServiceError("A workspace entry already exists for this repository.", "repository_exists");
@@ -258,9 +260,18 @@ export function createGitService(ctx: PluginContext): GitService {
         if (error instanceof GitServiceError) throw error;
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
-      const remote = `https://github.com/${parsed.identifier}.git`;
-      await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true, signal });
-      return { repository: parsed.identifier, path: path.relative(root, destination) };
+      if (activeClones.has(parsed.identifier)) throw new GitServiceError("A clone operation for this repository is already running.", "operation_conflict");
+      activeClones.add(parsed.identifier);
+      const remote = "https://github.com/" + parsed.identifier + ".git";
+      try {
+        await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true, signal });
+        return { repository: parsed.identifier, path: path.relative(root, destination) };
+      } catch (error) {
+        await fs.rm(destination, { recursive: true, force: true }).catch(() => {});
+        throw error;
+      } finally {
+        activeClones.delete(parsed.identifier);
+      }
     },
 
     async repositoryStatus(identifier, signal) {
@@ -269,7 +280,7 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async repositoryDiff(identifier, signal) {
-      const result = await git(identifier, ["diff", "HEAD", "--stat", "--"], { signal });
+      const result = await git(identifier, ["--no-ext-diff", "--no-textconv", "diff", "HEAD", "--stat", "--"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, diff: result.stdout.trim() };
     },
 
@@ -311,12 +322,25 @@ export function createGitService(ctx: PluginContext): GitService {
       return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
     },
 
-    async commitChanges(identifier, message, signal) {
+    async commitChanges(identifier, message, paths, signal) {
       if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\\u0000")) {
         throw new GitServiceError("Commit message must contain 1 to 500 characters.", "invalid_input");
       }
-      await git(identifier, ["add", "-A", "--"], { signal });
-      await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--no-gpg-sign", "-m", message.trim()], { signal });
+      if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
+        throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
+      }
+      const pathspecs = paths.map((entry) => {
+        if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes("\\\\") || /[\\u0000-\\u001f:*?"<>|]/.test(entry)) {
+          throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
+        }
+        const normalized = path.posix.normalize(entry);
+        if (normalized !== entry || normalized === "." || normalized === ".." || normalized.startsWith("../") || normalized.split("/").some((part) => part === ".git" || part === "..")) {
+          throw new GitServiceError("Commit paths cannot escape the repository or target Git metadata.", "invalid_input");
+        }
+        return ":(literal)" + normalized;
+      });
+      await git(identifier, ["add", "--", ...pathspecs], { signal });
+      await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
       const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, commit: hash.stdout.trim() };
     },
