@@ -95,4 +95,4 @@
 
 ## Current progress
 
-The repository has been inspected and product documentation is being established. Feature implementation and verification remain separate workstreams. See the Spec Kit task list for task-level status.
+The product and engineering documentation baseline has been added. Feature implementation and verification remain separate workstreams and are still pending. See the Spec Kit task list for task-level status.
