@@ -1,9 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { PluginContext, PluginProcessHandle } from "@termix-ssh/plugin-sdk/backend";
 
 const MAX_OUTPUT_BYTES = 256 * 1024;
+const MAX_FILE_BYTES = 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -29,6 +30,7 @@ export interface GitService {
   repositoryStatus(repository: string, signal?: AbortSignal): Promise<{ repository: string; status: string }>;
   repositoryDiff(repository: string, signal?: AbortSignal): Promise<{ repository: string; diff: string }>;
   readFile(repository: string, filePath: string, signal?: AbortSignal): Promise<{ repository: string; path: string; content: string }>;
+  writeFile(repository: string, filePath: string, content: string, signal?: AbortSignal): Promise<{ repository: string; path: string; bytes: number }>;
   repositoryBranches(repository: string, signal?: AbortSignal): Promise<{ repository: string; branches: string[] }>;
   repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
@@ -413,12 +415,86 @@ export function createGitService(ctx: PluginContext): GitService {
     },
 
     async readFile(identifier, filePath, signal) {
+      if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
       const safePath = validateRepositoryRelativePath(filePath);
-      const result = await git(identifier, ["cat-file", "blob", "HEAD:" + safePath], { signal });
-      if (result.stdout.includes(String.fromCharCode(0))) {
-        throw new GitServiceError("Binary files are not returned by the repository read operation.", "binary_file_not_supported");
+      const root = await repoPath(identifier);
+      const parts = safePath.split("/");
+      let parent = root;
+      for (const segment of parts.slice(0, -1)) {
+        parent = path.join(parent, segment);
+        let stat;
+        try { stat = await fs.lstat(parent); }
+        catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+        if (!stat.isDirectory() || stat.isSymbolicLink()) throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
       }
-      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content: result.stdout };
+      const target = path.join(parent, parts[parts.length - 1]);
+      let stat;
+      try { stat = await fs.lstat(target); }
+      catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+      if (stat.isSymbolicLink() || !stat.isFile()) throw new GitServiceError("Only regular repository files can be read.", "workspace_violation");
+      if (stat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
+      const canonicalParent = await fs.realpath(parent);
+      const relativeParent = path.relative(root, canonicalParent);
+      if (relativeParent.startsWith("..") || path.isAbsolute(relativeParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+      const buffer = await fs.readFile(target);
+      if (buffer.byteLength > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
+      if (buffer.includes(0)) throw new GitServiceError("Binary files are not returned by the repository read operation.", "binary_file_not_supported");
+      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content: buffer.toString("utf8") };
+    },
+
+    async writeFile(identifier, filePath, content, signal) {
+      if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+      const safePath = validateRepositoryRelativePath(filePath);
+      if (typeof content !== "string" || content.includes(String.fromCharCode(0))) {
+        throw new GitServiceError("File content must be valid text without NUL characters.", "invalid_input");
+      }
+      const bytes = Buffer.byteLength(content, "utf8");
+      if (bytes > MAX_FILE_BYTES) throw new GitServiceError("File content cannot exceed 1 MiB.", "file_too_large");
+      const root = await repoPath(identifier);
+      const parts = safePath.split("/");
+      let parent = root;
+      for (const segment of parts.slice(0, -1)) {
+        parent = path.join(parent, segment);
+        try {
+          const stat = await fs.lstat(parent);
+          if (!stat.isDirectory() || stat.isSymbolicLink()) throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
+        } catch (error) {
+          if (error instanceof GitServiceError) throw error;
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+          await fs.mkdir(parent, { mode: 0o700 });
+        }
+      }
+      const canonicalParent = await fs.realpath(parent);
+      const relativeParent = path.relative(root, canonicalParent);
+      if (relativeParent.startsWith("..") || path.isAbsolute(relativeParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+      const target = path.join(parent, parts[parts.length - 1]);
+      let mode = 0o600;
+      try {
+        const stat = await fs.lstat(target);
+        if (stat.isSymbolicLink() || !stat.isFile()) throw new GitServiceError("Only regular repository files can be replaced.", "workspace_violation");
+        mode = stat.mode & 0o777;
+      } catch (error) {
+        if (error instanceof GitServiceError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+      const temporary = path.join(parent, ".termix-write-" + randomUUID() + ".tmp");
+      try {
+        const handle = await fs.open(temporary, "wx", mode);
+        try {
+          await handle.writeFile(content, "utf8");
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+        await fs.rename(temporary, target);
+      } catch (error) {
+        await fs.rm(temporary, { force: true }).catch(() => {});
+        if (error instanceof GitServiceError) throw error;
+        throw new GitServiceError("The repository file could not be written safely.", "file_write_failed");
+      }
+      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, bytes };
     },
 
     async repositoryBranches(identifier, signal) {
