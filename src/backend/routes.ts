@@ -6,7 +6,9 @@ function sendError(res: Response, error: unknown): void {
   if (error instanceof GitServiceError) {
     const status = error.code === "actor_required" || error.code === "authentication_failed" ? 401
       : error.code === "configuration_missing" || error.code === "binary_missing" ? 503
-      : error.code === "repository_not_found" ? 404
+      : error.code === "repository_not_found" || error.code === "file_not_found" ? 404
+      : error.code === "file_too_large" ? 413
+      : error.code === "binary_file_not_supported" ? 415
       : error.code === "invalid_input" ? 400
       : error.code === "repository_exists" || error.code === "operation_conflict" ? 409
       : error.code === "workspace_violation" || error.code === "remote_not_allowed" || error.code === "repository_filter_not_allowed" ? 403
@@ -23,7 +25,9 @@ function sendOperationError(res: Response, outcome: { error?: string; errorCode?
   const code = outcome.errorCode ?? "operation_failed";
   const status = code === "actor_required" || code === "authentication_failed" ? 401
     : code === "configuration_missing" || code === "binary_missing" ? 503
-    : code === "repository_not_found" ? 404
+    : code === "repository_not_found" || code === "file_not_found" ? 404
+    : code === "file_too_large" ? 413
+    : code === "binary_file_not_supported" ? 415
     : code === "invalid_input" ? 400
     : code === "repository_exists" || code === "operation_conflict" ? 409
     : code === "workspace_violation" || code === "remote_not_allowed" || code === "repository_filter_not_allowed" ? 403
