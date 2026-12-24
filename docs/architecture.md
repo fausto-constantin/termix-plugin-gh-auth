@@ -33,7 +33,7 @@ flowchart LR
 - **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, and push.
 - **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, and prevents duplicate concurrent clones.
 - **Operations adapter:** maps manifest-declared action IDs to typed service methods and passes the host's cancellation signal.
-- **Routes and UI:** RBAC-protected safe DTO routes and a sandboxed plugin frame for connection state, repository discovery, and clone actions.
+- **Routes and UI:** RBAC-protected safe DTO routes and a sandboxed plugin frame for connection state, repository discovery, clone actions, and repository inspection.
 
 ## 4. Operations currently implemented
 
@@ -59,7 +59,7 @@ All actions declare assistant availability. Termix host policy and administrator
 ## 5. Trust boundaries
 
 1. **Operator to container:** deployment secret manager injects `GITHUB_TOKEN`.
-2. **Container to plugin process:** Termix passes only manifest-declared environment variables to the plugin process.
+2. **Container to Termix process:** the deployment environment supplies `GITHUB_TOKEN` to the shared Termix process; the manifest declaration is validation/documentation metadata, not per-plugin isolation.
 3. **Plugin to subprocess:** the backend passes `GH_TOKEN` and compatible `GITHUB_TOKEN` only to authenticated `git`/`gh` child processes.
 4. **Plugin to filesystem:** filesystem writes are limited by design to the plugin-owned data directory.
 5. **User/assistant to operation:** Termix permission and risk policies gate each operation.
