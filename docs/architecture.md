@@ -2,7 +2,7 @@
 
 ## 1. Architectural objective
 
-Integrate Git and GitHub with Termix through the supported plugin SDK while preserving Termix core as an upstream dependency. The plugin is an adapter/orchestration layer, not a Git implementation and not a general-purpose shell proxy.
+Integrate Git and GitHub with Termix through the public Plugin SDK. The plugin is an adapter/orchestration layer around Git and GitHub CLI, not a Git implementation, standalone Git server, or general-purpose shell proxy.
 
 ## 2. Context diagram
 
@@ -12,7 +12,7 @@ flowchart LR
   A[Termix AI assistant] --> O[Termix Operations]
   T --> P[GitHub Auth plugin]
   O --> P
-  P --> W[Managed workspace]
+  P --> W[Plugin-managed workspace]
   P --> G[Git adapter]
   P --> H[GitHub CLI adapter]
   G --> X[git executable]
@@ -26,81 +26,73 @@ flowchart LR
 
 ## 3. Runtime components
 
-### Termix host adapter
+- **Termix host adapter:** plugin lifecycle, actor context, RBAC, route registration, and Operations registration.
+- **Configuration adapter:** reads only the declared `GITHUB_TOKEN` environment variable and reports safe readiness metadata.
+- **Process adapter:** wraps `ctx.process.run`, restricts executables to `git` and `gh`, constructs fixed argument vectors, bounds output and duration, and propagates operation cancellation.
+- **GitHub CLI adapter:** `gh api user` for identity/authentication, `gh repo list` for repository discovery, and the fixed `gh auth git-credential` helper for Git HTTPS authentication.
+- **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, and push.
+- **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, and prevents duplicate concurrent clones.
+- **Operations adapter:** maps manifest-declared action IDs to typed service methods and passes the host's cancellation signal.
+- **Routes and UI:** RBAC-protected safe DTO routes and a sandboxed plugin frame for connection state, repository discovery, and clone actions.
 
-Owns plugin lifecycle, actor identity, permissions, settings, route registration, and Operations registration. The plugin must not bypass these services or depend on private Termix internals.
+## 4. Operations currently implemented
 
-### Configuration adapter
+| Operation ID | Risk | Permission | Purpose |
+| --- | --- | --- | --- |
+| `gh-auth.auth-status` | read | use | GitHub auth readiness |
+| `gh-auth.list-remote-repositories` | read | use | List repositories visible to token |
+| `gh-auth.list-local-repositories` | read | use | List managed local clones |
+| `gh-auth.clone-repository` | change | manage | Clone an approved GitHub repository |
+| `gh-auth.repository-status` | read | use | Working tree status |
+| `gh-auth.repository-diff` | read | use | Diff summary |
+| `gh-auth.repository-branches` | read | use | Local branch list |
+| `gh-auth.repository-log` | read | use | Recent commit summaries |
+| `gh-auth.checkout-branch` | change | manage | Switch existing local branch |
+| `gh-auth.fetch-repository` | change | manage | Fetch from origin |
+| `gh-auth.pull-repository` | change | manage | Fast-forward-only pull |
+| `gh-auth.commit-changes` | change | manage | Commit explicit selected paths |
+| `gh-auth.push-changes` | change | manage | Push current branch to origin |
 
-Reads the declared `GITHUB_TOKEN` backend environment variable and reports only whether configuration is present and whether authentication succeeds. Never return the value.
+All actions declare assistant availability. Termix host policy and administrator enablement still govern whether an assistant can invoke them. Unsigned community plugin actions may remain unavailable to the assistant until the administrator explicitly permits them.
 
-### Process adapter
+## 5. Trust boundaries
 
-Wraps the SDK process API. It permits only fixed executable names, typed argument builders, explicit environment, timeout, output bounds, cancellation, and safe error mapping. It must never expose a generic command runner.
+1. **Operator to container:** deployment secret manager injects `GITHUB_TOKEN`.
+2. **Container to plugin process:** Termix passes only manifest-declared environment variables to the plugin process.
+3. **Plugin to subprocess:** the backend passes `GH_TOKEN` and compatible `GITHUB_TOKEN` only to authenticated `git`/`gh` child processes.
+4. **Plugin to filesystem:** filesystem writes are limited by design to the plugin-owned data directory.
+5. **User/assistant to operation:** Termix permission and risk policies gate each operation.
+6. **Frontend to backend:** only safe JSON DTOs cross the route boundary; no token or raw process environment is returned.
 
-### GitHub CLI adapter
+Termix API 2 runs a plugin backend in a separate Node process and checks declared capabilities at SDK boundaries. This is not a substitute for operating-system/container isolation or a guarantee that arbitrary plugin code is safe. Keep code review and deployment isolation in the threat model.
 
-Uses `gh` for authenticated GitHub API operations and Git credential helper integration. The exact credential helper invocation and supported gh version must be validated against the installed CLI.
+## 6. Process execution contract
 
-### Git adapter
+- Fixed executable allowlist: `git`, `gh`.
+- Use `ctx.process.run`; never import Node `child_process`.
+- Never pass user input as an executable name or raw argv list.
+- Never invoke a shell directly.
+- GitHub CLI's credential helper is a fixed, trusted helper string interpreted by Git's credential-helper mechanism. No caller-supplied helper or shell text is accepted.
+- Disable system/global Git config and repository hooks for plugin-managed Git invocations.
+- Apply timeouts, output limits, and AbortSignal cancellation.
+- Redact the configured token and authorization headers from returned process output.
 
-Uses `git` for local repository inspection and collaboration workflows. It accepts repository handles from the workspace service, not arbitrary paths from callers.
+## 7. Workspace and sharing model
 
-### Workspace service
+Repositories are stored under the plugin's own data directory and named from validated GitHub owner/repository identifiers. The initial implementation uses a **shared workspace** for all users granted `gh-auth.use`; `gh-auth.manage` is admin-only and required for mutations. The shared token represents one GitHub identity for all users. This is an explicit first-release limitation, not per-user isolation.
 
-Stores repositories beneath the plugin's own data directory. It validates canonical paths, blocks symlink escapes, applies ownership policy, and coordinates per-repository mutation locks.
+## 8. Data and persistence
 
-### Operations adapter
+No plugin database is required for the current feature set. Git working trees live in the plugin data directory. The starter notes schema and migrations have been removed. Tokens and credential-helper output are never persisted.
 
-Maps declared Termix operation IDs to typed service methods. Operation definitions express read/change risk and required permission. The assistant receives only the actions declared and enabled by Termix.
+## 9. Error model
 
-### Frontend
+Errors are normalized to categories such as `configuration_missing`, `binary_missing`, `authentication_failed`, `invalid_input`, `repository_not_found`, `workspace_violation`, `operation_conflict`, `process_terminated`, `process_failed`, and `output_limit_exceeded`.
 
-Runs in the Termix plugin frame. It calls only plugin API routes, receives safe DTOs, and never handles tokens or raw environment data.
+## 10. Deployment architecture
 
-## 4. Data and trust boundaries
+The official image is `ghcr.io/termix-ssh/termix:latest`. Its runtime is based on Node 26 slim and its entrypoint starts the Termix plugin launcher. The repository's additive Dockerfile installs Git and GitHub CLI while preserving the upstream entrypoint, command, and data volume. The plugin process receives the token only because it is declared in the manifest.
 
-1. **Operator to container:** secret manager / Compose environment injects `GITHUB_TOKEN`.
-2. **Container to plugin backend:** backend reads only the declared secret environment variable.
-3. **Backend to subprocess:** token is passed explicitly in a minimal process environment for the duration of that invocation.
-4. **Backend to GitHub:** `gh` performs API calls and credential-helper exchange.
-5. **Backend to filesystem:** workspace service confines repository operations to plugin-owned data.
-6. **Termix user/assistant to operation:** Termix permission and risk policy gates every action.
-7. **Frontend to backend:** only safe JSON DTOs cross the plugin route boundary.
+## 11. Future extension points
 
-## 5. Proposed operation surface
-
-Read operations: authentication status, remote repository discovery, local repository listing, status, diff, branch list, recent history.
-
-Mutation operations: clone, checkout, fetch, pull, commit, push.
-
-IDs are provisional until the manifest is finalized. Each operation must have a typed input schema, permission, risk level, bounded result, and stable error contract. No operation may accept an arbitrary shell command or executable path.
-
-## 6. Data storage
-
-The initial design does not require a database for Git working trees. Repositories live in the plugin-owned data directory. If metadata is persisted, it must be minimal (repository identifier, owner, timestamps, and ownership/access metadata) and must not include tokens or credential-helper output.
-
-## 7. Failure model
-
-Normalize failures into categories such as:
-- `configuration_missing`
-- `binary_missing`
-- `authentication_failed`
-- `permission_denied`
-- `invalid_input`
-- `repository_not_found`
-- `workspace_violation`
-- `operation_conflict`
-- `process_timeout`
-- `process_failed`
-- `output_limit_exceeded`
-
-User-facing errors must be actionable but must not include secrets, raw environment, or unfiltered command output.
-
-## 8. Deployment architecture
-
-The Termix image may not ship with Git and GitHub CLI. Provide a separate additive Dockerfile extending the official Termix image and installing those tools. Do not replace upstream entrypoint/CMD, alter core source, or change the official data volume contract. Inject `GITHUB_TOKEN` using the deployment secret mechanism.
-
-## 9. Future extension points
-
-Remote Termix host support, GitHub Enterprise Server, multi-account credentials, repository templates, PR workflows, and code-review automation require separate requirements and threat-model review. They must be added as adapters/operations without weakening the local workspace security model.
+GitHub pull-request/issue workflows, GitHub Enterprise, multi-account credentials, remote SSH-host execution, repository templates, and code-review automation require separate product requirements and threat-model review.
