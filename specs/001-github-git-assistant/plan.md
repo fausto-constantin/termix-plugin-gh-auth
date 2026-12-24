@@ -2,7 +2,7 @@
 
 ## 1. Technical context
 
-The plugin is built on the Termix Plugin SDK (API 2). The backend runs in an isolated Node process and communicates with Termix through the plugin context. The frontend is a sandboxed frame. Typed Operations declared in `manifest.json` and registered through the SDK are the integration boundary for Operations Center, Automations, CLI, mobile, command palette, and assistant surfaces supported by the host.
+The plugin is built on the Termix Plugin SDK (API 2). The backend runs in-process within the Termix server and communicates with the host through the public plugin context. It is not an OS security sandbox. The frontend is a sandboxed frame. Typed Operations declared in `manifest.json` and registered through the SDK are the integration boundary for Operations Center, Automations, CLI, mobile, command palette, and assistant surfaces supported by the host.
 
 The implementation must follow the exact installed SDK guide and types. This plan is architectural intent, not a substitute for SDK verification.
 
@@ -61,6 +61,7 @@ Implemented read operation IDs:
 - `gh-auth.repository-diff`
 - `gh-auth.read-file`
 - `gh-auth.write-file`
+- `gh-auth.delete-file` (destructive risk; regular files only; no directories or symlinks)
 - `gh-auth.repository-branches`
 - `gh-auth.repository-log`
 
