@@ -9,7 +9,7 @@ The Termix AI assistant needs Git context and controlled Git actions. A general-
 
 ## Decision
 
-The first release targets a shared plugin-managed workspace. Read access is admin-only by default and can be granted to selected users; mutations require the administrator-level manage permission. It exposes typed Termix Operations for specific Git/GitHub tasks. Arbitrary shell execution and remote SSH-host execution are excluded.
+The first release uses a plugin-managed workspace isolated per signed-in Termix actor. A SHA-256 digest of the actor ID selects the workspace directory; calls without an actor fail closed. The deployment GitHub token remains shared. Reads require the plugin's use permission; mutations require the administrator-level manage permission. It exposes typed Termix Operations for specific Git/GitHub tasks. Arbitrary shell execution and remote SSH-host execution are excluded.
 
 ## Alternatives considered
 
