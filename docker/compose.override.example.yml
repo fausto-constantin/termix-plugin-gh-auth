@@ -1,0 +1,12 @@
+# Merge this service override with the official Termix Compose deployment.
+# Build locally; do not put the token in this file or in Docker build args.
+services:
+  termix:
+    build:
+      context: .
+      dockerfile: docker/termix-gh-auth.Dockerfile
+      args:
+        TERMIX_BASE_IMAGE: ghcr.io/termix-ssh/termix:latest
+    image: termix-gh-auth:local
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?Set GITHUB_TOKEN in your deployment secrets}
