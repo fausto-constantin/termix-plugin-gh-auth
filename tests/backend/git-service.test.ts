@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockCtx } from "@termix-ssh/plugin-sdk/testing";
-import type { PluginProcessHandle } from "@termix-ssh/plugin-sdk/backend";
+import type { PluginProcessHandle, PluginProcessOptions } from "@termix-ssh/plugin-sdk/backend";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
 import { createGitService } from "../../src/backend/git-service.js";
@@ -24,7 +24,7 @@ afterEach(() => {
 describe("GitHub process credential handling", () => {
   it("passes the configured token only to the authenticated child process", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
-    const processRun = vi.fn(async (_file: string, _args: readonly string[], _options?: unknown) => createHandle("octocat\n"));
+    const processRun = vi.fn(async (_file: string, _args: readonly string[], _options?: PluginProcessOptions) => createHandle("octocat\n"));
     const mock = createMockCtx({
       pluginId: manifest.id,
       manifest,
@@ -49,7 +49,7 @@ describe("GitHub process credential handling", () => {
 
   it("redacts the token from child process errors", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
-    const processRun = vi.fn(async () => createHandle("", "authentication failed for ghp_test_secret_value", 1));
+    const processRun = vi.fn(async () => createHandle("", "unexpected process response ghp_test_secret_value", 1));
     const mock = createMockCtx({
       pluginId: manifest.id,
       manifest,
