@@ -45,7 +45,7 @@ Do not place the token in the Dockerfile, image build arguments, command line, l
 
 ## Plugin environment contract
 
-`GITHUB_TOKEN` is declared in `manifest.json` with `secret: true` and `required: false`. It is optional at activation so the plugin can load and show a useful not-configured state. Termix passes only manifest-declared environment variables to the plugin process.
+`GITHUB_TOKEN` is declared in `manifest.json` with `secret: true` and `required: false`. It is optional at activation so the plugin can load and show a useful not-configured state. The manifest declares the variable so Termix validation recognizes it; this is not per-plugin environment isolation. Termix backend plugins run in-process and any installed backend plugin may read process.env. Only install trusted backend plugins in the same Termix instance, or use a separate credential broker/Termix deployment.
 
 When an authenticated operation runs, the backend passes `GH_TOKEN` and `GITHUB_TOKEN` explicitly to the child process. The token is not written to Git config, remote URLs, or credential files. Git HTTPS uses the fixed `gh auth git-credential` helper. The backend reads the environment at plugin activation; reload/restart the plugin after rotating the deployment secret.
 
