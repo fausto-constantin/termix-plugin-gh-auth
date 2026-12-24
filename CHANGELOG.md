@@ -12,7 +12,7 @@
 - Added connection and repository dashboard with remote discovery and clone UI.
 - Added additive Docker image and Compose override for Git and GitHub CLI.
 - Added backend process/route/permission tests and frontend connection/repository/clone tests (not executed).
-- Added validated dry-run descriptions for every Git mutation and authored regression cases for file deletion error categories, process cancellation, process timeout, and incomplete clone cleanup.
+- Added validated dry-run descriptions for every Git mutation and authored regression cases for file deletion error categories, process cancellation, process timeout, incomplete clone cleanup, missing GitHub CLI, and insufficient token permissions.
 
 ### Security
 
