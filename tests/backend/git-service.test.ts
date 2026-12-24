@@ -67,6 +67,44 @@ describe("GitHub process credential handling", () => {
     expect(status.error).toContain("[redacted]");
   });
 
+  it("reports a missing GitHub CLI binary without exposing process details", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const processRun = vi.fn(async () => {
+      throw Object.assign(new Error("spawn gh ENOENT at /private/runtime/path"), { code: "ENOENT" });
+    });
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+
+    const result = await createGitService(mock.ctx).authStatus();
+
+    expect(result).toMatchObject({ configured: true, authenticated: false });
+    expect(result.error).toContain("gh is not installed");
+    expect(result.error).not.toContain("/private/runtime/path");
+    expect(result.error).not.toContain("ghp_test_secret_value");
+  });
+
+  it("maps insufficient GitHub token permissions to a safe authentication error", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const processRun = vi.fn(async () => createHandle("", "HTTP 403: Resource not accessible by integration", 1));
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+
+    const result = await createGitService(mock.ctx).authStatus();
+
+    expect(result.authenticated).toBe(false);
+    expect(result.error).toContain("token lacks the required repository permissions");
+    expect(result.error).not.toContain("Resource not accessible");
+    expect(result.error).not.toContain("ghp_test_secret_value");
+  });
+
   it("caps concurrent child processes at four", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     let release!: () => void;
