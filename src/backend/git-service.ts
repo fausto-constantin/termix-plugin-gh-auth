@@ -290,17 +290,28 @@ export function createGitService(ctx: PluginContext): GitService {
       "-c", "core.hooksPath=/dev/null",
       "-c", "core.fsmonitor=false",
       "-C", real,
-      "rev-parse", "--show-toplevel", "--absolute-git-dir",
+      "rev-parse", "--show-toplevel", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir",
     ]);
-    const [reportedRoot, reportedGitDir] = identity.stdout.trim().split(/\r?\n/);
+    const [reportedRoot, reportedGitDir, reportedCommonDir] = identity.stdout.trim().split(/\r?\n/);
     try {
       const canonicalRoot = reportedRoot ? await fs.realpath(reportedRoot) : "";
       const canonicalGitDir = reportedGitDir ? await fs.realpath(reportedGitDir) : "";
-      if (canonicalRoot !== real || canonicalGitDir !== path.join(real, ".git")) {
+      const canonicalCommonDir = reportedCommonDir ? await fs.realpath(reportedCommonDir) : "";
+      if (canonicalRoot !== real || canonicalGitDir !== path.join(real, ".git") || canonicalCommonDir !== path.join(real, ".git")) {
         throw new Error("Git repository identity escaped its managed directory.");
       }
+      // Alternate object stores can make Git read object data outside the
+      // actor-owned clone even when the worktree and git directory are local.
+      for (const alternateFile of ["alternates", "http-alternates"]) {
+        try {
+          await fs.lstat(path.join(real, ".git", "objects", "info", alternateFile));
+          throw new Error("External Git object alternates are not supported.");
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        }
+      }
     } catch {
-      throw new GitServiceError("Git metadata redirects outside the managed repository workspace.", "workspace_violation");
+      throw new GitServiceError("Git metadata redirects outside the managed repository workspace or uses external object alternates.", "workspace_violation");
     }
     return real;
   };
