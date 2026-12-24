@@ -109,6 +109,48 @@ describe("GitHub process credential handling", () => {
 });
 
 
+describe("working-tree file operations", () => {
+  it("reads current files and atomically writes text files inside the actor workspace", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-files-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const repositoryPath = path.join(root, actorDir, "octocat__hello-world");
+      await fs.mkdir(path.join(repositoryPath, ".git"), { recursive: true });
+      await fs.mkdir(path.join(repositoryPath, "src"), { recursive: true });
+
+      const initial = await service.writeFile("octocat/hello-world", "src/index.ts", "export const answer = 42;\n");
+      expect(initial.bytes).toBe(Buffer.byteLength("export const answer = 42;\n"));
+      const read = await service.readFile("octocat/hello-world", "src/index.ts");
+      expect(read.content).toBe("export const answer = 42;\n");
+
+      const outsideFile = path.join(dataDir, "outside.txt");
+      await fs.writeFile(outsideFile, "outside");
+      await fs.symlink(outsideFile, path.join(repositoryPath, "linked.txt"));
+      await expect(service.readFile("octocat/hello-world", "linked.txt")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.writeFile("octocat/hello-world", "linked.txt", "overwrite")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.writeFile("octocat/hello-world", "src/huge.ts", "x".repeat(1024 * 1024 + 1))).rejects.toMatchObject({ code: "file_too_large" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("per-user repository workspace isolation", () => {
   it("keeps each Termix actor in a separate managed workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-workspace-"));
