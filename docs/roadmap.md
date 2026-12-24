@@ -66,7 +66,7 @@ Remaining: verify Git CLI semantics, GitHub permission requirements, approval be
 - Connection dashboard.
 - Local and remote repository listing.
 - Clone action routed through Termix Operations.
-- Thirteen declared and registered operations with assistant surface declarations.
+- Fourteen declared and registered operations with assistant surface declarations.
 
 Remaining: richer status/diff/history UI, branch/mutation UI, operation discovery tests, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
 
