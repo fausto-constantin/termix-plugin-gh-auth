@@ -64,7 +64,7 @@ describe("GitHub Auth routes", () => {
   it("lists the exact declared operation handlers", () => {
     const declared = manifest.contributes?.operations?.actions?.map((action) => action.id) ?? [];
     expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
-    expect(declared).toHaveLength(15);
+    expect(declared).toHaveLength(16);
     for (const action of manifest.contributes?.operations?.actions ?? []) {
       expect(action.permission).toBe(action.risk === "change" ? "manage" : "use");
     }
