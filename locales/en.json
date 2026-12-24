@@ -128,6 +128,10 @@
     },
     "fileContent": {
       "label": "UTF-8 file content (redacted in history)"
+    },
+    "createBranch": {
+      "title": "Create and switch branch",
+      "description": "Create a new local branch from the current HEAD and switch to it. Requires manage permission and change-risk approval."
     }
   }
 }
