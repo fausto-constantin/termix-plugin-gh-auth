@@ -1,100 +1,98 @@
-import { Hand } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import {
-  useTranslation,
-  type TabProps,
-  type TermixApp,
-} from "@termix-ssh/plugin-sdk/frontend";
+import { GitBranch, Github, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation, type TabProps, type TermixApp } from "@termix-ssh/plugin-sdk/frontend";
 
-const TAB_ID = "hello-world";
+const TAB_ID = "workspace";
 
-interface Note {
-  id: number;
-  text: string;
-  createdAt: string;
+interface AuthStatus {
+  configured: boolean;
+  authenticated: boolean;
+  login?: string;
+  error?: string;
+}
+interface Repository {
+  repository: string;
+  path: string;
 }
 
 function createTab(app: TermixApp) {
-  return function HelloWorldTab({ isVisible }: TabProps) {
+  return function GitHubAuthTab({ isVisible }: TabProps) {
     const { t } = useTranslation();
-    const [greeting, setGreeting] = useState("");
-    const [notes, setNotes] = useState<Note[]>([]);
-    const [draft, setDraft] = useState("");
+    const [status, setStatus] = useState<AuthStatus | null>(null);
+    const [repositories, setRepositories] = useState<Repository[]>([]);
     const [failed, setFailed] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const load = async () => {
+    const load = useCallback(async () => {
+      setLoading(true);
       try {
-        const { data } = await app.api.get<{ greeting: string; notes: Note[] }>(
-          "/notes",
-        );
-        setGreeting(data.greeting);
-        setNotes(data.notes);
+        const [auth, local] = await Promise.all([
+          app.api.get<AuthStatus>("/status"),
+          app.api.get<{ repositories: Repository[] }>("/repositories"),
+        ]);
+        setStatus(auth.data);
+        setRepositories(local.data.repositories);
         setFailed(false);
       } catch {
         setFailed(true);
+      } finally {
+        setLoading(false);
       }
-    };
+    }, [app]);
 
     useEffect(() => {
       if (isVisible) void load();
-    }, [isVisible]);
-
-    const add = async (event: FormEvent) => {
-      event.preventDefault();
-      if (!draft.trim()) return;
-      try {
-        await app.api.post("/notes", { text: draft });
-        setDraft("");
-      } catch {
-        setFailed(true);
-        return;
-      }
-      await load();
-    };
+    }, [isVisible, load]);
 
     return (
       <div className="flex flex-col gap-4 p-4">
-        <h2 className="text-lg font-semibold">{greeting}</h2>
-        <form onSubmit={add} className="flex gap-2">
-          <input
-            className="flex-1 border border-border bg-transparent px-2 py-1"
-            value={draft}
-            placeholder={t("tab.placeholder")}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <button type="submit" className="border border-border px-3 py-1">
-            {t("tab.add")}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Github className="h-5 w-5" />
+            <h2 className="text-lg font-semibold">{t("tab.title")}</h2>
+          </div>
+          <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-sm disabled:opacity-50">
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            {t("tab.refresh")}
           </button>
-        </form>
-        {failed && <p className="text-sm text-destructive">{t("tab.error")}</p>}
-        {notes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("tab.empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {notes.map((note) => (
-              <li key={note.id} className="border-b border-border py-1">
-                {note.text}
-              </li>
-            ))}
-          </ul>
-        )}
+        </div>
+
+        <section className="rounded border border-border p-3">
+          <div className="flex items-center gap-2">
+            <span className={`h-2.5 w-2.5 rounded-full ${status?.authenticated ? "bg-green-500" : "bg-amber-500"}`} />
+            <h3 className="font-medium">{t("tab.connection")}</h3>
+          </div>
+          {!status && !failed && <p className="mt-2 text-sm text-muted-foreground">{t("tab.loading")}</p>}
+          {status?.authenticated && <p className="mt-2 text-sm">{t("tab.connectedAs", { login: status.login })}</p>}
+          {status && !status.authenticated && <p className="mt-2 text-sm text-muted-foreground">{status.error ?? t("tab.notConnected")}</p>}
+          {failed && <p className="mt-2 text-sm text-destructive">{t("tab.error")}</p>}
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <GitBranch className="h-4 w-4" />
+            <h3 className="font-medium">{t("tab.repositories")}</h3>
+            <span className="text-xs text-muted-foreground">({repositories.length})</span>
+          </div>
+          {repositories.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("tab.empty")}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border rounded border border-border">
+              {repositories.map((repo) => (
+                <li key={repo.repository} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="font-mono text-sm">{repo.repository}</span>
+                  <span className="text-xs text-muted-foreground">{repo.path}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     );
   };
 }
 
 export function activate(app: TermixApp): void {
-  app.registerRailItem({
-    id: TAB_ID,
-    icon: Hand,
-    titleKey: "tab.title",
-    kind: "tab",
-    permission: "use",
-  });
-  app.registerTab(TAB_ID, createTab(app), {
-    icon: Hand,
-    titleKey: "tab.title",
-    singleton: true,
-    hostless: true,
-  });
+  app.registerRailItem({ id: TAB_ID, icon: GitBranch, titleKey: "tab.title", kind: "tab", permission: "use" });
+  app.registerTab(TAB_ID, createTab(app), { icon: GitBranch, titleKey: "tab.title", singleton: true, hostless: true });
 }
