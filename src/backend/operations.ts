@@ -39,7 +39,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   });
 
   ctx.operations.register("gh-auth.clone-repository", {
-    describe: (input) => "Would clone " + String(input.repository) + " into the managed Git workspace.",
+    describe: (input) => "Would clone " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " into the managed Git workspace.",
     run: async (input, context) => {
       if (context.dryRun) return { summary: "Would clone " + String(input.repository) + ".", changed: false };
       const result = await service.cloneRepository(repositoryInput(input), context.signal);
