@@ -98,7 +98,7 @@ The operator supplies `GITHUB_TOKEN` to the Termix container through its deploym
 
 The initial credential contract uses a GitHub token with only the repository access required by the user's workflows. The exact fine-grained token permissions must be validated against the selected GitHub API and Git transport operations before release. Do not recommend broad classic-token scopes by default.
 
-Both `git` and `gh` must be installed in the runtime. A custom image that extends the official Termix image is the preferred adapter. It must not replace the upstream entrypoint, startup command, or persistent data layout.
+Both `git` and `gh` must be installed in the runtime. The repository now contains an additive Dockerfile and Compose override extending `ghcr.io/termix-ssh/termix:latest`; these files have not been built or runtime-tested. The adapter must preserve the upstream entrypoint, startup command, and persistent data layout.
 
 ## 10. Acceptance criteria
 
@@ -107,7 +107,7 @@ The initial product is acceptable for production testing only when all P0 requir
 - Missing token produces a clear non-sensitive configuration state.
 - Valid token can authenticate GitHub CLI and Git HTTPS without token-bearing URLs or persisted plaintext credentials.
 - A token can never be retrieved from frontend routes, UI state, logs, or operation output.
-- Only declared executables and fixed operation templates can be invoked.
+- Only declared executables and fixed operation templates can be invoked. Git's credential helper is a fixed plugin-owned helper command; caller-supplied shell/helper text is never accepted.
 - Repository paths cannot escape the plugin data directory, including through symlinks.
 - Reads and writes are separately authorized and correctly risk-classified.
 - Assistant actions are discoverable through Termix Operations and respect host permissions/approval.
@@ -129,10 +129,10 @@ The initial product is acceptable for production testing only when all P0 requir
 
 | Risk / question | Mitigation / decision needed |
 | --- | --- |
-| Termix SDK capability constraints for child processes | Verify exact SDK types and sandbox behavior before implementation. |
+| Termix SDK capability constraints for child processes | Use `ctx.process.run` with `process:spawn`; SDK capability checks are not a substitute for OS/container isolation. |
 | Token permission model | Validate fine-grained token permissions for repository listing, clone, pull, and push. |
 | GitHub CLI availability in Termix image | Additive custom image; document image update cadence. |
-| Multi-user repository isolation | Define ownership and access policy before enabling shared workspace access. |
+| Shared workspace | Initial release explicitly shares cloned repositories among users with `gh-auth.use`; mutations require `gh-auth.manage`. Do not grant read access to untrusted users. Per-user isolation is deferred. |
 | Concurrent operations on one working tree | Per-repository operation lock and bounded concurrency. |
 | AI mutation approval semantics | Confirm exact host Operations risk/approval behavior from SDK guide and tests. |
 | GitHub Enterprise support | Keep out of initial scope until base GitHub.com path is stable. |
