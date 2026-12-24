@@ -88,7 +88,7 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
    *       400:
    *         description: Invalid repository identifier
    */
-  router.post("/repositories/clone", async (req: Request, res: Response) => {
+  router.post("/repositories/clone", ctx.rbac.require("manage") as never, async (req: Request, res: Response) => {
     const repository = typeof req.body?.repository === "string" ? req.body.repository.trim() : "";
     if (!/^[A-Za-z0-9_.-]{1,39}\\/[A-Za-z0-9_.-]{1,100}$/.test(repository)) {
       res.status(400).json({ error: "repository must use owner/name format", code: "invalid_input" });
