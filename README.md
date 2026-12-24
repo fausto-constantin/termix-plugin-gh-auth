@@ -44,7 +44,7 @@ docker build \
   -t termix-gh-auth:local .
 ```
 
-Then use the Compose override in [docker/compose.override.example.yml](docker/compose.override.example.yml) with the official Termix Compose deployment and set `GITHUB_TOKEN` in your deployment secret manager. Do not put the token in source control or Docker build arguments.
+Then use the Compose override in [docker/compose.override.example.yml](docker/compose.override.example.yml) with the official Termix Compose deployment. Set `GH_AUTH_PLUGIN_DIR` to this repository's absolute path if it is stored separately, and set `GITHUB_TOKEN` in your deployment secret manager. Do not put the token in source control or Docker build arguments.
 
 See [deployment guide](docs/deployment.md) for the full setup and verification gates.
 
