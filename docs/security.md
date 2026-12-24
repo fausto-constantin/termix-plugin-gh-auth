@@ -42,7 +42,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 
 ## Git transport and repository content
 
-- Accept only canonical raw `https://github.com/{owner}/{repo}[.git]` origin URLs; reject credentials, non-GitHub hosts, all explicit ports (including `:443`), URL rewrites, encoded path separators, trailing paths, dot segments, and unexpected URL paths. Validate the raw URL rather than a normalized URL representation.
+- Accept only canonical raw `https://github.com/{owner}/{repo}[.git]` origin URLs; build remote repository navigation links from validated owner/name metadata rather than trusting API-provided URLs; reject credentials, non-GitHub hosts, all explicit ports (including `:443`), URL rewrites, encoded path separators, trailing paths, dot segments, and unexpected URL paths. Validate the raw URL rather than a normalized URL representation.
 - Use the fixed GitHub CLI credential helper for authenticated Git transport.
 - Fetch only `origin`; pull uses `--ff-only`; push never uses force options.
 - Do not recurse submodules.
