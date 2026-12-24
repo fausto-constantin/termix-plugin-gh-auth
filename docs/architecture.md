@@ -31,7 +31,7 @@ flowchart LR
 - **Process adapter:** wraps `ctx.process.run`, restricts executables to `git` and `gh`, constructs fixed argument vectors, bounds output and duration, caps concurrent child processes at four, and propagates operation cancellation.
 - **GitHub CLI adapter:** `gh api user` for identity/authentication, `gh api user/repos` for repository discovery, and the fixed `gh auth git-credential` helper for Git HTTPS authentication.
 - **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, and push.
-- **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, and prevents duplicate concurrent clones.
+- **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, verifies Git's reported worktree and metadata roots, and prevents duplicate concurrent clones.
 - **Operations adapter:** maps manifest-declared action IDs to typed service methods and passes the host's cancellation signal.
 - **Routes and UI:** RBAC-protected safe DTO routes and a sandboxed plugin frame for connection state, repository discovery, clone actions, and repository inspection.
 
