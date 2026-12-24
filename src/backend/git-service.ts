@@ -27,6 +27,7 @@ export interface GitService {
   cloneRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; path: string }>;
   repositoryStatus(repository: string, signal?: AbortSignal): Promise<{ repository: string; status: string }>;
   repositoryDiff(repository: string, signal?: AbortSignal): Promise<{ repository: string; diff: string }>;
+  readFile(repository: string, filePath: string, signal?: AbortSignal): Promise<{ repository: string; path: string; content: string }>;
   repositoryBranches(repository: string, signal?: AbortSignal): Promise<{ repository: string; branches: string[] }>;
   repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
   checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
@@ -45,6 +46,18 @@ export class GitServiceError extends Error {
     this.name = "GitServiceError";
   }
 }
+
+export function validateRepositoryRelativePath(value: unknown): string {
+  if (typeof value !== "string" || !value.trim() || value.length > 200 || value.startsWith("/") || value.includes(String.fromCharCode(92)) || /[\u0000-\u001f:*?"<>|]/.test(value)) {
+    throw new GitServiceError("Path must be a safe repository-relative file path.", "invalid_input");
+  }
+  const normalized = path.posix.normalize(value);
+  if (normalized !== value || normalized === "." || normalized === ".." || normalized.startsWith("../") || normalized.split("/").some((part) => part === ".git" || part === "..")) {
+    throw new GitServiceError("Path cannot escape the repository or target Git metadata.", "invalid_input");
+  }
+  return normalized;
+}
+
 
 export function parseRepositoryIdentifier(value: unknown): { owner: string; name: string; identifier: string } {
   if (typeof value !== "string" || value.length > 142) {
@@ -333,6 +346,15 @@ export function createGitService(ctx: PluginContext): GitService {
       return { repository: parseRepositoryIdentifier(identifier).identifier, diff: result.stdout.trim() };
     },
 
+    async readFile(identifier, filePath, signal) {
+      const safePath = validateRepositoryRelativePath(filePath);
+      const result = await git(identifier, ["cat-file", "blob", "HEAD:" + safePath], { signal });
+      if (result.stdout.includes(String.fromCharCode(0))) {
+        throw new GitServiceError("Binary files are not returned by the repository read operation.", "binary_file_not_supported");
+      }
+      return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content: result.stdout };
+    },
+
     async repositoryBranches(identifier, signal) {
       const result = await git(identifier, ["branch", "--list", "--format=%(refname:short)"], { signal });
       return { repository: parseRepositoryIdentifier(identifier).identifier, branches: result.stdout.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 200) };
@@ -388,16 +410,7 @@ export function createGitService(ctx: PluginContext): GitService {
           throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
         }
         await assertNoConfiguredFilters(identifier, signal);
-        const pathspecs = paths.map((entry) => {
-          if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes(String.fromCharCode(92)) || /[\u0000-\u001f:*?"<>|]/.test(entry)) {
-            throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
-          }
-          const normalized = path.posix.normalize(entry);
-          if (normalized !== entry || normalized === "." || normalized === ".." || normalized.startsWith("../") || normalized.split("/").some((part) => part === ".git" || part === "..")) {
-            throw new GitServiceError("Commit paths cannot escape the repository or target Git metadata.", "invalid_input");
-          }
-          return ":(literal)" + normalized;
-        });
+        const pathspecs = paths.map((entry) => ":(literal)" + validateRepositoryRelativePath(entry));
         await git(identifier, ["add", "--", ...pathspecs], { signal });
         await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
         const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
