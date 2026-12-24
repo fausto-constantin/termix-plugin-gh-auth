@@ -6,7 +6,7 @@ const MAX_OUTPUT_BYTES = 256 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
-const GIT_BRANCH = /^(?!-)(?!\.)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._/-]{1,128}(?<!\.)$/;
+const GIT_BRANCH = /^(?!-)(?!\.)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._\/-]{1,128}(?<!\.)$/;
 
 export interface CommandResult {
   stdout: string;
