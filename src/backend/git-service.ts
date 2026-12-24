@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { PluginContext, PluginProcessHandle } from "@termix-ssh/plugin-sdk/backend";
@@ -73,6 +74,11 @@ export function parseRepositoryIdentifier(value: unknown): { owner: string; name
   const owner = parts[0].toLowerCase();
   const name = parts[1].toLowerCase();
   return { owner, name, identifier: owner + "/" + name };
+}
+
+function isWithinDirectory(root: string, target: string): boolean {
+  const relative = path.relative(root, target);
+  return relative === "" || (relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative));
 }
 
 function safeOutput(value: string, token: string | undefined): string {
@@ -435,8 +441,22 @@ export function createGitService(ctx: PluginContext): GitService {
       if (stat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
       const canonicalParent = await fs.realpath(parent);
       const relativeParent = path.relative(root, canonicalParent);
-      if (relativeParent.startsWith("..") || path.isAbsolute(relativeParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
-      const buffer = await fs.readFile(target);
+      if (!isWithinDirectory(root, canonicalParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+      let buffer: Buffer;
+      try {
+        const handle = await fs.open(target, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+        try {
+          const openedStat = await handle.stat();
+          if (!openedStat.isFile() || openedStat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB or non-regular files cannot be read.", "file_too_large");
+          buffer = await handle.readFile();
+        } finally {
+          await handle.close();
+        }
+      } catch (error) {
+        if (error instanceof GitServiceError) throw error;
+        if ((error as NodeJS.ErrnoException).code === "ELOOP") throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
+        throw new GitServiceError("The requested repository file could not be read safely.", "file_read_failed");
+      }
       if (buffer.byteLength > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
       if (buffer.includes(0)) throw new GitServiceError("Binary files are not returned by the repository read operation.", "binary_file_not_supported");
       return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, content: buffer.toString("utf8") };
