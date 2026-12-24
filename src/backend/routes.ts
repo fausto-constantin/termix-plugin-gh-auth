@@ -19,6 +19,20 @@ function sendError(res: Response, error: unknown): void {
   res.status(500).json({ error: "The GitHub Auth operation failed.", code: "internal_error" });
 }
 
+function sendOperationError(res: Response, outcome: { error?: string; errorCode?: string }): void {
+  const code = outcome.errorCode ?? "operation_failed";
+  const status = code === "actor_required" || code === "authentication_failed" ? 401
+    : code === "configuration_missing" || code === "binary_missing" ? 503
+    : code === "repository_not_found" ? 404
+    : code === "invalid_input" ? 400
+    : code === "repository_exists" || code === "operation_conflict" ? 409
+    : code === "workspace_violation" || code === "remote_not_allowed" || code === "repository_filter_not_allowed" ? 403
+    : code === "process_timeout" ? 504
+    : code === "concurrency_limit" ? 429
+    : 502;
+  res.status(status).json({ error: outcome.error ?? "The GitHub Auth operation failed.", code });
+}
+
 export function registerRoutes(router: Router, ctx: PluginContext, service: GitService): void {
   router.use(ctx.rbac.require("use") as never);
 
@@ -106,7 +120,7 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
       ]);
       const failed = [status, diff, branches, log].find((outcome) => outcome.error);
       if (failed) {
-        res.status(502).json({ error: failed.error ?? "Repository inspection failed.", code: failed.errorCode ?? "operation_failed" });
+        sendOperationError(res, failed);
         return;
       }
       res.json({ repository, status: status.data, diff: diff.data, branches: branches.data, log: log.data });
@@ -146,7 +160,7 @@ export function registerRoutes(router: Router, ctx: PluginContext, service: GitS
     try {
       const outcome = await ctx.operations.run("gh-auth.clone-repository", { input: { repository } });
       if (outcome.error) {
-        res.status(502).json(outcome);
+        sendOperationError(res, outcome);
         return;
       }
       res.status(outcome.approvalId ? 202 : 200).json(outcome);
