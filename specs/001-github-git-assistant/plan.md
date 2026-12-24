@@ -23,7 +23,7 @@ The implementation must follow the exact installed SDK guide and types. This pla
 
 - Executables are fixed to `git` and `gh`; caller input never selects the executable.
 - Arguments are constructed by typed functions and validated values.
-- Do not use `shell: true`, shell command strings, eval, or user-provided argv.
+- Do not invoke a shell directly, use eval, or accept user-provided command text/argv. Git's credential-helper protocol receives only the fixed plugin-owned `gh auth git-credential` helper string.
 - Pass a minimal explicit environment; include `GH_TOKEN` and only required compatibility variables.
 - Avoid inheriting or serializing unrelated environment variables.
 - Apply timeout, maximum stdout/stderr bytes, concurrency limits, and cancellation.
@@ -53,22 +53,22 @@ Whether the manifest should mark the variable required is an implementation deci
 
 ## 6. Operation design
 
-Initial read operation candidates:
-- `gh-auth.status`
-- `gh-repo.list`
-- `git-repo.list-local`
-- `git.status`
-- `git.diff`
-- `git.branches`
-- `git.log`
+Implemented read operation IDs:
+- `gh-auth.auth-status`
+- `gh-auth.list-remote-repositories`
+- `gh-auth.list-local-repositories`
+- `gh-auth.repository-status`
+- `gh-auth.repository-diff`
+- `gh-auth.repository-branches`
+- `gh-auth.repository-log`
 
-Initial mutation operation candidates:
-- `git.clone`
-- `git.checkout`
-- `git.fetch`
-- `git.pull`
-- `git.commit`
-- `git.push`
+Implemented mutation operation IDs:
+- `gh-auth.clone-repository`
+- `gh-auth.checkout-branch`
+- `gh-auth.fetch-repository`
+- `gh-auth.pull-repository`
+- `gh-auth.commit-changes`
+- `gh-auth.push-changes`
 
 Names are provisional. Final IDs must be stable, namespaced by the manifest plugin ID, declared in the manifest, and registered exactly once. Each operation needs bounded typed inputs, permission, scope, risk, result schema, and failure behavior. No arbitrary command operation.
 
