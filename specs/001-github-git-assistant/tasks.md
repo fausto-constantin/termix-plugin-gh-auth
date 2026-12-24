@@ -41,7 +41,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T037 Add per-repository mutation locks and operation conflict handling.
 - [ ] T038 Add Git adapter tests for success, failure, timeout, malformed input, and path attacks.
 
-## Phase 4 — Termix operations and routes
+- [x] T039 Implement bounded committed text-file reads for assistant context with repository-relative path validation.\n\n## Phase 4 — Termix operations and routes
 
 - [x] T040 Declare assistant-capable operations in `manifest.json`.
 - [x] T041 Register every declared operation and validate inputs at the handler boundary.
