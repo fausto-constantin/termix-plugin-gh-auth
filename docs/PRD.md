@@ -21,7 +21,7 @@ AI-assisted workflows often need to inspect and modify source repositories. Givi
 1. Authenticate GitHub CLI and Git subprocesses using a deployment-provided secret.
 2. Allow users to discover GitHub repositories available to that credential.
 3. Manage a bounded set of repositories in a plugin-owned, per-user workspace.
-4. Support common inspect and collaboration workflows through typed operations.
+4. Support common inspect, working-tree file editing, and collaboration workflows through typed operations.
 5. Make supported operations available to Termix's AI assistant through the host's Operations system.
 6. Provide clear UI visibility into authentication and repository state.
 7. Preserve upstream Termix compatibility and avoid modifying Termix core.
