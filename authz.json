@@ -1,24 +1,21 @@
 {
   "$schema": "https://raw.githubusercontent.com/Termix-SSH/Termix/main/scripts/authz/authz.schema.json",
-  "seed": [
-    {
-      "as": "owner",
-      "method": "POST",
-      "path": "/plugin-api/hello-world/notes",
-      "body": { "text": "authz-own-note" }
-    }
-  ],
+  "seed": [],
   "routes": {
-    "GET /plugin-api/hello-world/notes": {
+    "GET /plugin-api/gh-auth/status": {
       "access": "user",
-      "permission": "hello-world.use",
-      "filtered": true,
-      "note": "Lists only the caller's own notes"
+      "permission": "gh-auth.use",
+      "note": "Returns only non-sensitive GitHub authentication readiness."
     },
-    "POST /plugin-api/hello-world/notes": {
+    "GET /plugin-api/gh-auth/repositories": {
       "access": "user",
-      "permission": "hello-world.use",
-      "body": { "text": "authz" }
+      "permission": "gh-auth.use",
+      "note": "Lists repositories in the plugin-managed workspace."
+    },
+    "GET /plugin-api/gh-auth/remote-repositories": {
+      "access": "user",
+      "permission": "gh-auth.use",
+      "note": "Lists repositories visible to the configured GitHub identity."
     }
   }
 }
