@@ -58,7 +58,9 @@ See [deployment guide](docs/deployment.md) for the full setup and verification g
 | [Engineering guide](docs/engineering-guide.md) | Code organization and implementation rules |
 | [Security model](docs/security.md) | Secret, process, filesystem, and authorization controls |
 | [Testing strategy](docs/testing.md) | Required unit, integration, and security coverage |
-| [Deployment guide](docs/deployment.md) | Docker image extension and secret injection |\n| [Compatibility matrix](docs/compatibility.md) | Declared versions and verification status |\n| [Operator handover](docs/handover.md) | Installation, authorization, security, and release checklist |
+| [Deployment guide](docs/deployment.md) | Docker image extension and secret injection |
+| [Compatibility matrix](docs/compatibility.md) | Declared versions and verification status |
+| [Operator handover](docs/handover.md) | Installation, authorization, security, and release checklist |
 | [Roadmap](docs/roadmap.md) | Milestones and release gates |
 | [Decision records](docs/decisions/README.md) | Architecture decisions |
 
