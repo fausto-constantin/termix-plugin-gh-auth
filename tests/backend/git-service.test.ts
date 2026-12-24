@@ -420,7 +420,7 @@ describe("per-user repository workspace isolation", () => {
         if (args.includes("remote")) return createHandle(remoteUrl + "\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\\n" + path.join(cwd, ".git") + "\\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
