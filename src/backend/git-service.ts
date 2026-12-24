@@ -54,7 +54,8 @@ export function parseRepositoryIdentifier(value: unknown): { owner: string; name
   if (parts.length !== 2 || !GITHUB_OWNER.test(parts[0]) || !GITHUB_REPO.test(parts[1]) || parts[0] === "." || parts[0] === ".." || parts[1] === "." || parts[1] === "..") {
     throw new GitServiceError("Repository must use a valid GitHub owner/name identifier.", "invalid_input");
   }
-  const owner = parts[0].toLowerCase();\n  const name = parts[1].toLowerCase();\n  return { owner, name, identifier: owner + "/" + name };
+  const owner = parts[0].toLowerCase();
+  const name = parts[1].toLowerCase();\n  return { owner, name, identifier: owner + "/" + name };
 }
 
 function safeOutput(value: string, token: string | undefined): string {
