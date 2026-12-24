@@ -60,6 +60,7 @@ Implemented read operation IDs:
 - `gh-auth.repository-status`
 - `gh-auth.repository-diff`
 - `gh-auth.read-file`
+- `gh-auth.write-file`
 - `gh-auth.repository-branches`
 - `gh-auth.repository-log`
 
