@@ -38,6 +38,7 @@ The initial release will not expose arbitrary shell execution, arbitrary Git arg
 | [Architecture](docs/architecture.md) | Components, trust boundaries, and data flow |
 | [Engineering guide](docs/engineering-guide.md) | Repository conventions and implementation rules |
 | [Security model](docs/security.md) | Secrets, process execution, filesystem and authorization controls |
+| [Deployment guide](docs/deployment.md) | Runtime image prerequisites and secret injection |
 | [Test strategy](docs/testing.md) | Required coverage and verification gates |
 | [Roadmap](docs/roadmap.md) | Milestones and release readiness |
 | [Architecture decisions](docs/decisions/README.md) | Recorded design decisions |
