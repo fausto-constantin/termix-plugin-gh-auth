@@ -116,10 +116,17 @@
     },
     "readFile": {
       "title": "Read repository file",
-      "description": "Read a text file from the current HEAD commit, bounded by the plugin process output limit."
+      "description": "Read a bounded text file from the current managed working tree, including uncommitted changes."
     },
     "filePath": {
       "label": "Repository-relative file path"
+    },
+    "writeFile": {
+      "title": "Write repository file",
+      "description": "Create or atomically replace a text file in the managed working tree. Requires manage permission and operation approval policy."
+    },
+    "fileContent": {
+      "label": "UTF-8 file content"
     }
   }
 }
