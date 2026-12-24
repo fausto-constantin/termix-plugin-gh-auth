@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express, { type Router } from "express";
 import { createMockCtx, type MockPluginContext } from "@termix-ssh/plugin-sdk/testing";
+import { redactFields } from "@termix-ssh/plugin-sdk/operations";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
 import authzJson from "../../authz.json";
@@ -73,6 +74,16 @@ describe("GitHub Auth routes", () => {
     const handler = mock.operationHandlers.get("gh-auth.clone-repository");
     expect(handler).toBeDefined();
     expect(typeof handler?.run).toBe("function");
+  });
+
+  it("redacts assistant file content from operation history inputs", () => {
+    const action = manifest.contributes?.operations?.actions?.find((item) => item.id === "gh-auth.write-file");
+    expect(action?.inputs?.find((field) => field.key === "content")?.type).toBe("secret");
+    expect(redactFields(action?.inputs, {
+      repository: "octocat/hello-world",
+      path: "src/index.ts",
+      content: "source containing a private value",
+    })).toMatchObject({ content: "[redacted]" });
   });
 
   it("denies workspace access when no Termix actor is present", async () => {
