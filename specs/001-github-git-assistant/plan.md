@@ -58,7 +58,8 @@ Implemented read operation IDs:
 - `gh-auth.list-remote-repositories`
 - `gh-auth.list-local-repositories`
 - `gh-auth.repository-status`
-- `gh-auth.repository-diff`\n- `gh-auth.read-file`
+- `gh-auth.repository-diff`
+- `gh-auth.read-file`
 - `gh-auth.repository-branches`
 - `gh-auth.repository-log`
 
