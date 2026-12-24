@@ -53,7 +53,7 @@ flowchart LR
 | `gh-auth.pull-repository` | change | manage | Fast-forward-only pull |
 | `gh-auth.commit-changes` | change | manage | Commit explicit selected paths |
 | `gh-auth.push-changes` | change | manage | Push current branch to origin |
-| `gh-auth.write-file` | change | manage | Atomically create or replace a bounded text file |
+| `gh-auth.write-file` | change | manage | Atomically create or replace a bounded text file; input is redacted in history |
 
 All actions declare assistant availability. Termix host policy and administrator enablement still govern whether an assistant can invoke them. Unsigned community plugin actions may remain unavailable to the assistant until the administrator explicitly permits them.
 
