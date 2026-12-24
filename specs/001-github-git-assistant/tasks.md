@@ -79,7 +79,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [ ] T072 Run security-focused tests and review secret redaction and filesystem confinement.
 - [ ] T073 Validate the custom image and runtime integration after explicit authorization.
 - [ ] T074 Review Termix assistant operation discovery and approval behavior in a test instance.
-- [ ] T075 Complete release notes, compatibility matrix, and operator handover.
+- [x] T075 Author release notes, compatibility matrix, and operator handover checklist; actual version recording and sign-off remain release gates.
 - [ ] T076 Obtain owner sign-off for production test readiness.
 
 ## Exit criteria
