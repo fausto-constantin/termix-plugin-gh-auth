@@ -20,7 +20,20 @@
     "cloning": "Cloning…",
     "clonePending": "Clone request is waiting for approval.",
     "cloneComplete": "Repository cloned.",
-    "cloneError": "Could not clone the repository."
+    "cloneError": "Could not clone the repository.",
+    "inspect": "Inspect",
+    "inspecting": "Inspecting…",
+    "inspection": "Repository inspection",
+    "inspectError": "Could not inspect this repository.",
+    "close": "Close",
+    "status": "Working tree status",
+    "clean": "Working tree clean",
+    "branches": "Local branches",
+    "noBranches": "No local branches found.",
+    "history": "Recent commits",
+    "noHistory": "No commits found.",
+    "diff": "Working tree diff",
+    "noDiff": "No uncommitted changes."
   },
   "permissions": {
     "use": {
