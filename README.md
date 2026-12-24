@@ -12,7 +12,7 @@ The repository now contains an initial implementation of:
 - GitHub repository discovery through GitHub CLI (`gh`).
 - Per-Termix-user local repository workspaces, keyed by a SHA-256 digest of the signed-in actor ID.
 - GitHub HTTPS clone using GitHub CLI's credential helper.
-- Git status, bounded diff patches, branch list, and recent commit history.
+- Git status, bounded diff patches, committed text-file reads, branch list, and recent commit history.
 - Controlled branch checkout, fetch, fast-forward pull, explicit-path commit, and push Operations.
 - Termix Operations declarations and handlers, including assistant-facing surface declarations.
 - User-facing dashboard, repository discovery, clone workflow, and repository inspection panel (status, diff, branches, and recent commits).
