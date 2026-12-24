@@ -66,7 +66,7 @@ describe("GitHub Auth routes", () => {
     expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
     expect(declared).toHaveLength(17);
     for (const action of manifest.contributes?.operations?.actions ?? []) {
-      expect(action.permission).toBe(action.risk === "change" ? "manage" : "use");
+      expect(action.permission).toBe(action.risk === "read" ? "use" : "manage");
     }
   });
 
@@ -81,8 +81,14 @@ describe("GitHub Auth routes", () => {
     expect(action).toMatchObject({
       risk: "destructive",
       permission: "manage",
+      dryRun: "describe",
       surfaces: { assistant: true, mcp: false, palette: false, automations: false, mobile: false, cli: false },
     });
+    const handler = mock.operationHandlers.get("gh-auth.delete-file");
+    expect(typeof handler?.describe).toBe("function");
+    expect(handler?.describe?.({ repository: "octocat/hello-world", path: "src/unused.ts" })).toBe(
+      "Would permanently delete src/unused.ts from octocat/hello-world.",
+    );
   });
 
   it("redacts assistant file content from operation history inputs", () => {
