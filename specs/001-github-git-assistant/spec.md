@@ -46,7 +46,7 @@ As a developer or assistant, I want to inspect status, diff, branches, and recen
 **Acceptance scenarios**
 - Repository identifier resolves only to a repository beneath the managed workspace.
 - Read operations do not modify repository state.
-- A file read is restricted to a validated repository-relative path at HEAD, rejects Git metadata paths and traversal, and is output-bounded.
+- File reads are restricted to validated repository-relative working-tree paths, reject Git metadata paths and symlinks, and are capped at 1 MiB. File writes accept text only, reject traversal and symlinks, are capped at 1 MiB, and atomically replace the target.
 - Diff and log output have explicit size and count limits.
 - Sensitive remote URL credentials are redacted before output.
 
@@ -66,7 +66,7 @@ As an authorized developer, I want to switch branches, fetch/pull, commit, and p
 As a user, I want the assistant to call explicit Git operations so that it can inspect a repository and help with development without unrestricted shell access.
 
 **Acceptance scenarios**
-- Every assistant-capable operation is declared in the manifest and registered by the backend.
+- Every assistant-capable operation is declared in the manifest and registered by the backend. The assistant can read and write bounded working-tree text files through dedicated read/change-risk operations.
 - Read and mutation operations are distinguishable by risk and permission.
 - Host authorization and approval policies are respected.
 - No operation accepts arbitrary executable names or arbitrary command-line arguments. Git's credential-helper protocol uses a fixed, plugin-owned helper command and accepts no caller-provided shell text.
