@@ -8,6 +8,8 @@ This document defines required verification. It does not assert that any checks 
 
 - `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission risk mapping, and repository identifier validation.
 - `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding and token redaction from process errors.
+- `tests/frontend/activate.test.tsx`: tab/rail registration, authentication state, repository listing, clone API flow, and clone error state.
+- Existing frame-view and frame-app tests remain in place.
 
 These tests have been authored but **not executed**. Workspace symlink/path confinement, process timeout/cancellation, clone cleanup, remote allowlisting, filter rejection, Git mutations, and authorization denial still need expanded coverage.
 
