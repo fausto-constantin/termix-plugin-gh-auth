@@ -560,7 +560,7 @@ export function createGitService(ctx: PluginContext): GitService {
       return withRepositoryLock(identifier, async () => {
         await assertGitHubOrigin(identifier);
         await assertSafeGitConfiguration(identifier, signal);
-        await git(identifier, ["fetch", "--prune", "--recurse-submodules=no", "origin"], { githubAuth: true, timeoutMs: 120_000, signal });
+        await git(identifier, ["fetch", "--prune", "--no-tags", "--recurse-submodules=no", "origin", "+refs/heads/*:refs/remotes/origin/*"], { githubAuth: true, timeoutMs: 120_000, signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
       });
     },
@@ -572,7 +572,7 @@ export function createGitService(ctx: PluginContext): GitService {
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
-        await git(identifier, ["pull", "--ff-only", "--recurse-submodules=no", "origin", branch], { githubAuth: true, timeoutMs: 120_000, signal });
+        await git(identifier, ["pull", "--ff-only", "--no-rebase", "--no-tags", "--recurse-submodules=no", "origin", branch], { githubAuth: true, timeoutMs: 120_000, signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
       });
     },
