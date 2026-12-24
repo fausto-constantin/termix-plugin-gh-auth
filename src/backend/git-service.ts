@@ -158,6 +158,10 @@ export function createGitService(ctx: PluginContext): GitService {
 
     const env: Record<string, string> = {
       GIT_TERMINAL_PROMPT: "0",
+      GIT_ASKPASS: "/bin/false",
+      SSH_ASKPASS: "/bin/false",
+      GIT_PAGER: "cat",
+      PAGER: "cat",
       GIT_CONFIG_NOSYSTEM: "1",
       GIT_CONFIG_GLOBAL: "/dev/null",
       GH_PROMPT_DISABLED: "1",
@@ -323,11 +327,17 @@ export function createGitService(ctx: PluginContext): GitService {
     return fetchRepository;
   };
 
-  const assertNoConfiguredFilters = async (identifier: string, signal?: AbortSignal): Promise<void> => {
+  const assertSafeGitConfiguration = async (identifier: string, signal?: AbortSignal): Promise<void> => {
     const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
-    const configuredFilters = result.stdout.split("\n").filter((key) => /^filter\..+\.(clean|smudge|process)$/i.test(key.trim()));
-    if (configuredFilters.length > 0) {
-      throw new GitServiceError("Repository defines external Git filters; checkout and commit are disabled for this repository.", "repository_filter_not_allowed");
+    const configuredKeys = result.stdout.split("\n").map((key) => key.trim()).filter(Boolean);
+    const blockedKeys = configuredKeys.filter((key) =>
+      /^filter\..+\.(clean|smudge|process)$/i.test(key)
+      || /^http(?:\..+)?\.(proxy|extraheader|sslverify|sslcainfo|sslcapath)$/i.test(key)
+      || /^remote\.origin\.(uploadpack|receivepack|proxy)$/i.test(key)
+      || /^core\.(askpass|sshcommand|worktree)$/i.test(key)
+    );
+    if (blockedKeys.length > 0) {
+      throw new GitServiceError("Repository config contains external filters, transport overrides, or worktree redirection; this operation is disabled.", "repository_config_not_allowed");
     }
   };
 
@@ -540,7 +550,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
           throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
         }
-        await assertNoConfiguredFilters(identifier, signal);
+        await assertSafeGitConfiguration(identifier, signal);
         await git(identifier, ["switch", "--no-recurse-submodules", "--", branch], { signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
       });
@@ -549,6 +559,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async fetchRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
         await assertGitHubOrigin(identifier);
+        await assertSafeGitConfiguration(identifier, signal);
         await git(identifier, ["fetch", "--prune", "--recurse-submodules=no", "origin"], { githubAuth: true, timeoutMs: 120_000, signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
       });
@@ -557,7 +568,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async pullRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
         await assertGitHubOrigin(identifier);
-        await assertNoConfiguredFilters(identifier, signal);
+        await assertSafeGitConfiguration(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
@@ -574,7 +585,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
           throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
         }
-        await assertNoConfiguredFilters(identifier, signal);
+        await assertSafeGitConfiguration(identifier, signal);
         const pathspecs = paths.map((entry) => ":(literal)" + validateRepositoryRelativePath(entry));
         await git(identifier, ["add", "--", ...pathspecs], { signal });
         await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
@@ -586,6 +597,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async pushChanges(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
         const remote = await assertGitHubOrigin(identifier);
+        await assertSafeGitConfiguration(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
         if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pushing.", "invalid_branch");
