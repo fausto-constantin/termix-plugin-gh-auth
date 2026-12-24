@@ -35,7 +35,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Store repositories only below `ctx.files.dataDir()/repositories`.
 - Derive destination names from validated owner/name identifiers.
 - Reject absolute paths, traversal, and symlinked repository roots.
-- Resolve canonical paths before operating on a repository.
+- Resolve canonical paths before operating on a repository. Verify Git's reported worktree root and absolute Git metadata directory on every repository access to reject `core.worktree` redirection.
 - Clone only to a destination that does not already exist.
 - Restrict committed file reads and commit paths to validated repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters. File reads are limited to text blobs at HEAD and the process output cap.
 
