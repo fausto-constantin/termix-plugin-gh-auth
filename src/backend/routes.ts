@@ -11,6 +11,7 @@ function sendError(res: Response, error: unknown): void {
       : error.code === "repository_exists" || error.code === "operation_conflict" ? 409
       : error.code === "workspace_violation" || error.code === "remote_not_allowed" || error.code === "repository_filter_not_allowed" ? 403
       : error.code === "process_timeout" ? 504
+      : error.code === "concurrency_limit" ? 429
       : 502;
     res.status(status).json({ error: error.message, code: error.code });
     return;
