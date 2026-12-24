@@ -8,7 +8,7 @@ This repository is the **Termix GitHub Auth** plugin. Read the installed `node_m
 - Repository: `fausto-constantin/termix-plugin-gh-auth`.
 - Product: GitHub-authenticated Git workflows exposed as Termix Operations for users and the AI assistant.
 - Credential: deployment-provided `GITHUB_TOKEN`, declared secret in manifest.
-- Workspace: plugin-owned local workspace; shared among users granted `gh-auth.use`.
+- Workspace: plugin-owned local workspace; shared among users granted `gh-auth.use` (admin-only by default).
 - Mutation permission: administrator-level `gh-auth.manage`.
 - Runtime: official Termix image extended additively with Git and GitHub CLI.
 
