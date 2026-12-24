@@ -178,7 +178,7 @@ describe("working-tree file operations", () => {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -228,7 +228,7 @@ describe("per-user repository workspace isolation", () => {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -303,7 +303,7 @@ describe("per-user repository workspace isolation", () => {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock = createMockCtx({
         pluginId: manifest.id,
@@ -349,7 +349,7 @@ describe("per-user repository workspace isolation", () => {
         if (args.includes("--create")) return createHandle("");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -383,7 +383,7 @@ describe("per-user repository workspace isolation", () => {
         if (args.includes("remote")) return createHandle("https://github.com/octocat/hello-world.git\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -422,7 +422,7 @@ describe("per-user repository workspace isolation", () => {
         if (args.includes("remote")) return createHandle(remoteUrl + "\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -455,7 +455,7 @@ describe("per-user repository workspace isolation", () => {
         if (args.includes("fetch")) return createHandle("");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
-        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
       });
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
@@ -490,7 +490,7 @@ describe("per-user repository workspace isolation", () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-redirect-"));
     const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-outside-"));
     try {
-      const processRun = vi.fn(async () => createHandle(outside + "\n" + path.join(outside, ".git") + "\n"));
+      const processRun = vi.fn(async () => createHandle(outside + "\n" + path.join(outside, ".git") + "\n" + path.join(outside, ".git") + "\n"));
       const mock: MockPluginContext = createMockCtx({
         pluginId: manifest.id,
         manifest,
