@@ -61,7 +61,7 @@ Remaining: verify Git CLI semantics, GitHub permission requirements, approval be
 
 ## Milestone 5 — Termix UI and AI assistant workflows
 
-**Partial implementation — verification pending**
+**Implementation present — verification pending**
 
 - Connection dashboard.
 - Local and remote repository listing.
