@@ -554,8 +554,14 @@ export function createGitService(ctx: PluginContext): GitService {
         for (const segment of parts.slice(0, -1)) {
           parent = path.join(parent, segment);
           let parentStat;
-          try { parentStat = await fs.lstat(parent); }
-          catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+          try {
+            parentStat = await fs.lstat(parent);
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+              throw new GitServiceError("The requested repository file does not exist.", "file_not_found");
+            }
+            throw new GitServiceError("The repository file path could not be inspected safely.", "file_delete_failed");
+          }
           if (!parentStat.isDirectory() || parentStat.isSymbolicLink()) {
             throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
           }
@@ -566,14 +572,26 @@ export function createGitService(ctx: PluginContext): GitService {
         }
         const target = path.join(parent, parts[parts.length - 1]);
         let targetStat;
-        try { targetStat = await fs.lstat(target); }
-        catch { throw new GitServiceError("The requested repository file does not exist.", "file_not_found"); }
+        try {
+          targetStat = await fs.lstat(target);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+            throw new GitServiceError("The requested repository file does not exist.", "file_not_found");
+          }
+          throw new GitServiceError("The repository file could not be inspected safely.", "file_delete_failed");
+        }
         if (targetStat.isSymbolicLink() || !targetStat.isFile()) {
           throw new GitServiceError("Only regular files can be deleted; directories and symlinks are not supported.", "workspace_violation");
         }
         if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
-        try { await fs.unlink(target); }
-        catch { throw new GitServiceError("The repository file could not be deleted safely.", "file_delete_failed"); }
+        try {
+          await fs.unlink(target);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+            throw new GitServiceError("The requested repository file no longer exists.", "file_not_found");
+          }
+          throw new GitServiceError("The repository file could not be deleted safely.", "file_delete_failed");
+        }
         return { repository: parseRepositoryIdentifier(identifier).identifier, path: safePath, deleted: true as const };
       });
     },
