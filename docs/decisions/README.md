@@ -6,7 +6,7 @@ This directory records decisions that materially affect product scope, security,
 | --- | --- | --- |
 | [0001](0001-termix-plugin-adapter.md) | Integrate through the Termix plugin SDK; do not fork Termix core. | Accepted |
 | [0002](0002-github-token-and-credential-flow.md) | Use deployment-provided secret env and stateless child-process authentication. | Proposed |
-| [0003](0003-managed-workspace-and-operation-boundary.md) | Start with a shared plugin-managed workspace and typed Operations, not arbitrary shell or remote hosts. | Accepted |
+| [0003](0003-managed-workspace-and-operation-boundary.md) | Use per-user managed workspaces and typed Operations, not arbitrary shell or remote hosts. | Accepted |
 | [0004](0004-in-process-plugin-trust-boundary.md) | Treat all in-process backend plugins as part of the deployment-secret trust boundary. | Accepted |
 
 New decisions should include context, decision, alternatives, consequences, and security/compatibility impact.
