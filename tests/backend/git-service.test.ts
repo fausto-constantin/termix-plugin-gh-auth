@@ -138,12 +138,20 @@ describe("working-tree file operations", () => {
       expect(initial.bytes).toBe(Buffer.byteLength("export const answer = 42;\n"));
       const read = await service.readFile("octocat/hello-world", "src/index.ts");
       expect(read.content).toBe("export const answer = 42;\n");
+      await service.writeFile("octocat/hello-world", "src/index.ts", "export const answer = 43;\n");
+      expect((await service.readFile("octocat/hello-world", "src/index.ts")).content).toBe("export const answer = 43;\n");
 
       const outsideFile = path.join(dataDir, "outside.txt");
+      const outsideDirectory = path.join(dataDir, "outside-directory");
       await fs.writeFile(outsideFile, "outside");
+      await fs.mkdir(outsideDirectory);
+      await fs.writeFile(path.join(outsideDirectory, "outside.txt"), "outside");
       await fs.symlink(outsideFile, path.join(repositoryPath, "linked.txt"));
+      await fs.symlink(outsideDirectory, path.join(repositoryPath, "linked-directory"));
       await expect(service.readFile("octocat/hello-world", "linked.txt")).rejects.toMatchObject({ code: "workspace_violation" });
       await expect(service.writeFile("octocat/hello-world", "linked.txt", "overwrite")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.readFile("octocat/hello-world", "linked-directory/outside.txt")).rejects.toMatchObject({ code: "workspace_violation" });
+      await expect(service.writeFile("octocat/hello-world", "linked-directory/new.txt", "outside")).rejects.toMatchObject({ code: "workspace_violation" });
       await expect(service.writeFile("octocat/hello-world", "src/huge.ts", "x".repeat(1024 * 1024 + 1))).rejects.toMatchObject({ code: "file_too_large" });
     } finally {
       await fs.rm(dataDir, { recursive: true, force: true });
