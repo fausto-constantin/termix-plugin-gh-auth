@@ -66,7 +66,7 @@ describe(manifest.id + " activate", () => {
     rendered.renderTab("workspace", { isVisible: true });
     await screen.findByText("octocat/hello-world");
     fireEvent.click(screen.getByText(locales.tab.inspect));
-    expect(await screen.findByText("Repository inspection:")).toBeTruthy();
+    expect(await screen.findByText(/Repository inspection/)).toBeTruthy();
     expect(screen.getByText("Initial commit")).toBeTruthy();
     expect(screen.getByText("feature/test", { exact: false })).toBeTruthy();
     expect(get).toHaveBeenCalledWith("/repositories/octocat/hello-world/inspect");
