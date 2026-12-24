@@ -47,7 +47,7 @@ Whether the manifest should mark the variable required is an implementation deci
 - Repository keys use validated owner/name or generated stable IDs, never arbitrary absolute paths.
 - Resolve canonical paths before every operation.
 - Reject symlinks or resolved paths that escape the workspace.
-- Prevent cross-user access unless an explicit shared-workspace policy is designed.
+- The initial workspace is shared for users granted `gh-auth.use`; mutation requires admin-only `gh-auth.manage`. Per-user isolation is deferred and the shared-token trust boundary must be explicit in operator documentation.
 - Serialize mutating operations per repository to avoid concurrent index/worktree corruption.
 - Define retention and quota limits before production use.
 
@@ -89,7 +89,7 @@ The UI should call plugin routes only. Route handlers use Termix RBAC and valida
 
 ## 9. Key technical risks
 
-- SDK sandbox may require explicit process and filesystem capabilities.
+- SDK process and filesystem capabilities must be declared. The plugin process is separate, but SDK capabilities are not a substitute for OS/container isolation.
 - The exact Git credential-helper command syntax must be validated.
 - GitHub fine-grained token permissions differ by API and Git transport behavior.
 - A shared service token can create a cross-user trust boundary; user/repository ownership must be explicit.
