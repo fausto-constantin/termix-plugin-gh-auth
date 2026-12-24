@@ -11,7 +11,7 @@
 - Added administrator-level mutation permission and assistant surface declarations.
 - Added connection and repository dashboard with remote discovery and clone UI.
 - Added additive Docker image and Compose override for Git and GitHub CLI.
-- Added backend route, authorization, and repository identifier tests (not executed).
+- Added backend process/route/permission tests and frontend connection/repository/clone tests (not executed).
 
 ### Security
 
