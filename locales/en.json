@@ -33,7 +33,8 @@
     "history": "Recent commits",
     "noHistory": "No commits found.",
     "diff": "Working tree diff",
-    "noDiff": "No uncommitted changes."
+    "noDiff": "No uncommitted changes.",
+    "manageRequired": "Manage permission required to clone."
   },
   "permissions": {
     "use": {
