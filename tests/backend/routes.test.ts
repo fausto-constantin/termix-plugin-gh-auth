@@ -76,6 +76,26 @@ describe("GitHub Auth routes", () => {
     expect(typeof handler?.run).toBe("function");
   });
 
+  it("requires safe dry-run descriptions for every Git mutation", () => {
+    const cases: Array<[string, Record<string, unknown>, string]> = [
+      ["gh-auth.checkout-branch", { repository: "octocat/hello-world", branch: "feature/work" }, "Would switch octocat/hello-world to branch feature/work."],
+      ["gh-auth.fetch-repository", { repository: "octocat/hello-world" }, "Would fetch updates from the validated GitHub origin for octocat/hello-world."],
+      ["gh-auth.pull-repository", { repository: "octocat/hello-world" }, "Would fast-forward the current branch of octocat/hello-world from its GitHub origin."],
+      ["gh-auth.commit-changes", { repository: "octocat/hello-world", message: "Update source", paths: "src/index.ts\nREADME.md" }, "Would create a commit in octocat/hello-world for 2 explicitly selected file path(s)."],
+      ["gh-auth.push-changes", { repository: "octocat/hello-world" }, "Would push the current branch of octocat/hello-world to its validated GitHub origin."],
+    ];
+    for (const [id, input, expected] of cases) {
+      const action = manifest.contributes?.operations?.actions?.find((item) => item.id === id);
+      expect(action?.dryRun).toBe("describe");
+      expect(mock.operationHandlers.get(id)?.describe?.(input)).toBe(expected);
+    }
+    expect(() => mock.operationHandlers.get("gh-auth.commit-changes")?.describe?.({
+      repository: "octocat/hello-world",
+      message: "Update source",
+      paths: "../outside",
+    })).toThrow();
+  });
+
   it("declares file deletion as a destructive manage-only assistant operation", () => {
     const action = manifest.contributes?.operations?.actions?.find((item) => item.id === "gh-auth.delete-file");
     expect(action).toMatchObject({
