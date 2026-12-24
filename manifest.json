@@ -36,8 +36,7 @@
     "network:serve",
     "ui:surface",
     "operations:provide",
-    "process:spawn",
-    "operations:invoke"
+    "process:spawn"
   ],
   "contributes": {
     "tabs": [
