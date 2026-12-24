@@ -313,9 +313,9 @@ export function createGitService(ctx: PluginContext): GitService {
     return run("git", [...prefix, "-C", cwd, ...args], { timeoutMs: options.timeoutMs, githubAuth: options.githubAuth, signal: options.signal });
   };
 
-  const assertGitHubOrigin = async (identifier: string): Promise<string> => {
-    const fetchResult = await git(identifier, ["remote", "get-url", "--all", "origin"]);
-    const pushResult = await git(identifier, ["remote", "get-url", "--push", "--all", "origin"]);
+  const assertGitHubOrigin = async (identifier: string, signal?: AbortSignal): Promise<string> => {
+    const fetchResult = await git(identifier, ["remote", "get-url", "--all", "origin"], { signal });
+    const pushResult = await git(identifier, ["remote", "get-url", "--push", "--all", "origin"], { signal });
     const parseRemote = (value: string): string => {
       const urls = value.split("\n").map((line) => line.trim()).filter(Boolean);
       if (urls.length !== 1) throw new GitServiceError("Only one origin URL is supported.", "remote_not_allowed");
@@ -633,7 +633,7 @@ export function createGitService(ctx: PluginContext): GitService {
     async fetchRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
         await assertSafeGitConfiguration(identifier, signal);
-        await assertGitHubOrigin(identifier);
+        await assertGitHubOrigin(identifier, signal);
         await git(identifier, ["fetch", "--prune", "--no-tags", "--recurse-submodules=no", "origin", "+refs/heads/*:refs/remotes/origin/*"], { githubAuth: true, timeoutMs: 120_000, signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
       });
@@ -670,7 +670,7 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async pushChanges(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
-        const remote = await assertGitHubOrigin(identifier);
+        const remote = await assertGitHubOrigin(identifier, signal);
         await assertSafeGitConfiguration(identifier, signal);
         const current = await git(identifier, ["branch", "--show-current"], { signal });
         const branch = current.stdout.trim();
