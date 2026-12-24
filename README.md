@@ -2,7 +2,7 @@
 
 A Termix plugin that connects GitHub authentication, Git repository workflows, and the Termix AI assistant through typed, permission-gated Operations.
 
-<badge>Early implementation — 0.1.0</badge>
+**Release:** 0.1.0 — early implementation; verification pending.
 
 ## Current implementation
 
