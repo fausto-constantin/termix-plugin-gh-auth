@@ -326,59 +326,69 @@ export function createGitService(ctx: PluginContext): GitService {
       return { repository: parseRepositoryIdentifier(identifier).identifier, commits };
     },
 
-    async checkoutBranch(identifier, branch, signal) {\n      return withRepositoryLock(undefined, async () => {
-      if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
-        throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
-      }
-      await git(identifier, ["switch", "--", branch], { signal });
-      return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
-    \n      });\n    },
-
-    async fetchRepository(identifier, signal) {\n      return withRepositoryLock(undefined, async () => {
-      await assertGitHubOrigin(identifier);
-      await git(identifier, ["fetch", "--prune", "origin"], { githubAuth: true, timeoutMs: 120_000, signal });
-      return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
-    \n      });\n    },
-
-    async pullRepository(identifier, signal) {\n      return withRepositoryLock(undefined, async () => {
-      await assertGitHubOrigin(identifier);
-      const current = await git(identifier, ["branch", "--show-current"], { signal });
-      const branch = current.stdout.trim();
-      if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
-      await git(identifier, ["pull", "--ff-only", "origin", branch], { githubAuth: true, timeoutMs: 120_000, signal });
-      return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
-    \n      });\n    },
-
-    async commitChanges(identifier, message, paths, signal) {\n      return withRepositoryLock(undefined, async () => {
-      if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\u0000")) {
-        throw new GitServiceError("Commit message must contain 1 to 500 characters.", "invalid_input");
-      }
-      if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
-        throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
-      }
-      const pathspecs = paths.map((entry) => {
-        if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes(String.fromCharCode(92)) || /[\u0000-\u001f:*?"<>|]/.test(entry)) {
-          throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
+    async checkoutBranch(identifier, branch, signal) {
+      return withRepositoryLock(identifier, async () => {
+        if (typeof branch !== "string" || !GIT_BRANCH.test(branch) || branch.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) {
+          throw new GitServiceError("Branch name is not a supported Git reference.", "invalid_input");
         }
-        const normalized = path.posix.normalize(entry);
-        if (normalized !== entry || normalized === "." || normalized === ".." || normalized.startsWith("../") || normalized.split("/").some((part) => part === ".git" || part === "..")) {
-          throw new GitServiceError("Commit paths cannot escape the repository or target Git metadata.", "invalid_input");
-        }
-        return ":(literal)" + normalized;
+        await git(identifier, ["switch", "--", branch], { signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
       });
-      await git(identifier, ["add", "--", ...pathspecs], { signal });
-      await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
-      const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
-      return { repository: parseRepositoryIdentifier(identifier).identifier, commit: hash.stdout.trim() };
-    \n      });\n    },
+    },
 
-    async pushChanges(identifier, signal) {\n      return withRepositoryLock(undefined, async () => {
-      const remote = await assertGitHubOrigin(identifier);
-      const current = await git(identifier, ["branch", "--show-current"], { signal });
-      const branch = current.stdout.trim();
-      if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pushing.", "invalid_branch");
-      await git(identifier, ["push", "--porcelain", "origin", "HEAD:refs/heads/" + branch], { githubAuth: true, timeoutMs: 120_000, signal });
-      return { repository: remote, branch };
-    \n      });\n    },
+    async fetchRepository(identifier, signal) {
+      return withRepositoryLock(identifier, async () => {
+        await assertGitHubOrigin(identifier);
+        await git(identifier, ["fetch", "--prune", "origin"], { githubAuth: true, timeoutMs: 120_000, signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
+      });
+    },
+
+    async pullRepository(identifier, signal) {
+      return withRepositoryLock(identifier, async () => {
+        await assertGitHubOrigin(identifier);
+        const current = await git(identifier, ["branch", "--show-current"], { signal });
+        const branch = current.stdout.trim();
+        if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pulling.", "invalid_branch");
+        await git(identifier, ["pull", "--ff-only", "origin", branch], { githubAuth: true, timeoutMs: 120_000, signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, branch };
+      });
+    },
+
+    async commitChanges(identifier, message, paths, signal) {
+      return withRepositoryLock(identifier, async () => {
+        if (typeof message !== "string" || !message.trim() || message.length > 500 || message.includes("\u0000")) {
+          throw new GitServiceError("Commit message must contain 1 to 500 characters.", "invalid_input");
+        }
+        if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
+          throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
+        }
+        const pathspecs = paths.map((entry) => {
+          if (typeof entry !== "string" || entry.length > 200 || !entry.trim() || entry.startsWith("/") || entry.includes(String.fromCharCode(92)) || /[\u0000-\u001f:*?"<>|]/.test(entry)) {
+            throw new GitServiceError("Commit paths must be safe repository-relative paths.", "invalid_input");
+          }
+          const normalized = path.posix.normalize(entry);
+          if (normalized !== entry || normalized === "." || normalized === ".." || normalized.startsWith("../") || normalized.split("/").some((part) => part === ".git" || part === "..")) {
+            throw new GitServiceError("Commit paths cannot escape the repository or target Git metadata.", "invalid_input");
+          }
+          return ":(literal)" + normalized;
+        });
+        await git(identifier, ["add", "--", ...pathspecs], { signal });
+        await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
+        const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
+        return { repository: parseRepositoryIdentifier(identifier).identifier, commit: hash.stdout.trim() };
+      });
+    },
+
+    async pushChanges(identifier, signal) {
+      return withRepositoryLock(identifier, async () => {
+        const remote = await assertGitHubOrigin(identifier);
+        const current = await git(identifier, ["branch", "--show-current"], { signal });
+        const branch = current.stdout.trim();
+        if (!branch || !GIT_BRANCH.test(branch)) throw new GitServiceError("Checkout a local branch before pushing.", "invalid_branch");
+        await git(identifier, ["push", "--porcelain", "origin", "HEAD:refs/heads/" + branch], { githubAuth: true, timeoutMs: 120_000, signal });
+        return { repository: remote, branch };
+      });
+    },
   };
 }
