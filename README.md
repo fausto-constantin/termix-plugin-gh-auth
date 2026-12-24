@@ -10,7 +10,7 @@ The repository now contains an initial implementation of:
 
 - GitHub authentication readiness using the deployment-provided `GITHUB_TOKEN`.
 - GitHub repository discovery through GitHub CLI (`gh`).
-- A plugin-managed local repository workspace.
+- Per-Termix-user local repository workspaces, keyed by a SHA-256 digest of the signed-in actor ID.
 - GitHub HTTPS clone using GitHub CLI's credential helper.
 - Git status, diff summary, branch list, and recent commit history.
 - Controlled branch checkout, fetch, fast-forward pull, explicit-path commit, and push Operations.
@@ -28,7 +28,7 @@ The repository now contains an initial implementation of:
 - The plugin does not expose a generic shell or arbitrary Git argument operation.
 - Repository paths are derived from validated `owner/name` identifiers and constrained beneath the plugin data directory.
 - Read operations require `gh-auth.use`, granted to administrators by default and assignable to selected users. Clone and other mutations require the administrator-level `gh-auth.manage` permission and are declared as change-risk Operations.
-- The workspace is currently shared among users granted the relevant plugin permissions. A per-user repository isolation model is not implemented.
+- Repository files are isolated by Termix actor. The deployment-level GitHub token is still shared across actors and uses one GitHub identity.
 - GitHub CLI credential-helper integration uses a fixed helper command passed to Git; no user-provided command is accepted.
 
 Termix Operations may expose assistant actions only when the host and administrator policy permit them. The plugin's declarations do not bypass host approval or permission policy.
