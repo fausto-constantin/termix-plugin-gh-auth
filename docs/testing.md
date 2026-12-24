@@ -68,8 +68,10 @@ Use the Termix SDK test context and mocked process adapter where possible:
 ### Security tests
 
 - Token redaction in stdout, stderr, errors, and structured results.
-- Path traversal and symlink escape.\n- Git common-directory redirection and external object alternate rejection.
-- Canonical raw remote URL allowlist, including explicit default ports, trailing paths, dot segments, backslashes, encoded separators, and credential URL rejection.\n- Repository-local URL rewrite, include, credential-helper, transport override, and filter configuration rejection.
+- Path traversal and symlink escape.
+- Git common-directory redirection and external object alternate rejection.
+- Canonical raw remote URL allowlist, including explicit default ports, trailing paths, dot segments, backslashes, encoded separators, and credential URL rejection.
+- Repository-local URL rewrite, include, credential-helper, transport override, and filter configuration rejection.
 - Malicious branch/repository input.
 - No shell metacharacter interpretation.
 - Repository-controlled hooks, filters, and submodule behavior.
