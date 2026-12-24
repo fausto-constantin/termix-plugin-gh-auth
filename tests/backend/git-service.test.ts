@@ -512,6 +512,66 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("rejects Git common-directory redirection outside the actor workspace", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-common-dir-"));
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-common-outside-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(outside, ".git") + "\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({ code: "workspace_violation" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+      await fs.rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects Git object alternate files inside a managed repository", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-alternates-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.mkdir(path.join(gitDir, "objects", "info"), { recursive: true });
+      await fs.writeFile(path.join(gitDir, "objects", "info", "alternates"), "/outside/object-store\\n");
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({ code: "workspace_violation" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("refuses workspace access without a Termix actor", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-anon-"));
     try {
