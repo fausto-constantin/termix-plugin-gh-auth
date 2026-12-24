@@ -61,6 +61,13 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     },
   });
 
+  ctx.operations.register("gh-auth.read-file", {
+    run: async (input, context) => {
+      const result = await service.readFile(repositoryInput(input), String(input.path ?? ""), context.signal);
+      return { summary: "Read " + result.path + " from " + result.repository + " at HEAD.", data: result };
+    },
+  });
+
   ctx.operations.register("gh-auth.repository-branches", {
     run: async (input, context) => {
       const result = await service.repositoryBranches(repositoryInput(input), context.signal);
