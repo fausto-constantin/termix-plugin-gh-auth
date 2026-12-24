@@ -27,7 +27,7 @@ The repository now contains an initial implementation of:
 - Git and GitHub CLI are invoked through Termix's `ctx.process` API with fixed executable names and argument arrays.
 - The plugin does not expose a generic shell or arbitrary Git argument operation.
 - Repository paths are derived from validated `owner/name` identifiers and constrained beneath the plugin data directory.
-- Read operations require `gh-auth.use`. Clone and other mutations require the administrator-level `gh-auth.manage` permission and are declared as change-risk Operations.
+- Read operations require `gh-auth.use`, granted to administrators by default and assignable to selected users. Clone and other mutations require the administrator-level `gh-auth.manage` permission and are declared as change-risk Operations.
 - The workspace is currently shared among users granted the relevant plugin permissions. A per-user repository isolation model is not implemented.
 - GitHub CLI credential-helper integration uses a fixed helper command passed to Git; no user-provided command is accepted.
 
