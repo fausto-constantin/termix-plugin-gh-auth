@@ -52,7 +52,7 @@ docker/
 
 - Use `ctx.files.dataDir()` and the declared `files:own` capability.
 - Resolve canonical paths and reject symlink roots and traversal.
-- Initial workspace is shared across users with `gh-auth.use`; mutation requires admin-only `gh-auth.manage`.
+- Initial workspace is shared across users with `gh-auth.use` (admin-only by default); mutation requires admin-only `gh-auth.manage`.
 - Do not claim per-user isolation until it is implemented.
 - Routes enforce Termix RBAC; Operations enforce declared permission and risk.
 - The plugin backend runs in a separate Node process, but SDK capabilities are not a substitute for OS/container isolation.
