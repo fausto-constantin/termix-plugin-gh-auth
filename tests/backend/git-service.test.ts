@@ -379,7 +379,7 @@ describe("per-user repository workspace isolation", () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-config-"));
     try {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
-        if (args.includes("config")) return createHandle("http.proxy\n");
+        if (args.includes("config")) return createHandle("http.proxy\nurl.https://github.com/.insteadof\ninclude.path\ncredential.helper\n");
         if (args.includes("remote")) return createHandle("https://github.com/octocat/hello-world.git\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
@@ -410,14 +410,14 @@ describe("per-user repository workspace isolation", () => {
     "https://github.com:443/octocat/hello-world.git",
     "https://github.com/octocat/hello-world/",
     "https://github.com/octocat/../hello-world.git",
-    "https://github.com/octocat\\\\hello-world.git",
+    "https://github.com/octocat\\hello-world.git",
     "https://github.com/octocat%2Fhello-world.git",
   ])("rejects non-canonical GitHub origin URLs: %s", async (remoteUrl) => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-remote-"));
     try {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
         if (args.includes("config")) return createHandle("");
-        if (args.includes("remote")) return createHandle(remoteUrl + "\\n");
+        if (args.includes("remote")) return createHandle(remoteUrl + "\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
         return createHandle(cwd + "\\n" + path.join(cwd, ".git") + "\\n");
