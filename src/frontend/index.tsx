@@ -1,4 +1,4 @@
-import { GitBranch, Github, RefreshCw } from "lucide-react";
+import { GitBranch, Github, RefreshCw, Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation, type TabProps, type TermixApp } from "@termix-ssh/plugin-sdk/frontend";
 
@@ -14,14 +14,23 @@ interface Repository {
   repository: string;
   path: string;
 }
+interface RemoteRepository {
+  nameWithOwner: string;
+  description: string | null;
+  isPrivate: boolean;
+  url: string;
+}
 
 function createTab(app: TermixApp) {
   return function GitHubAuthTab({ isVisible }: TabProps) {
     const { t } = useTranslation();
     const [status, setStatus] = useState<AuthStatus | null>(null);
     const [repositories, setRepositories] = useState<Repository[]>([]);
+    const [remoteRepositories, setRemoteRepositories] = useState<RemoteRepository[]>([]);
     const [failed, setFailed] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [cloning, setCloning] = useState<string | null>(null);
+    const [notice, setNotice] = useState("");
 
     const load = useCallback(async () => {
       setLoading(true);
@@ -32,6 +41,12 @@ function createTab(app: TermixApp) {
         ]);
         setStatus(auth.data);
         setRepositories(local.data.repositories);
+        if (auth.data.authenticated) {
+          const remote = await app.api.get<{ repositories: RemoteRepository[] }>("/remote-repositories?limit=50");
+          setRemoteRepositories(remote.data.repositories);
+        } else {
+          setRemoteRepositories([]);
+        }
         setFailed(false);
       } catch {
         setFailed(true);
@@ -43,6 +58,22 @@ function createTab(app: TermixApp) {
     useEffect(() => {
       if (isVisible) void load();
     }, [isVisible, load]);
+
+    const clone = async (repository: string) => {
+      setCloning(repository);
+      setNotice("");
+      try {
+        const { data } = await app.api.post<{ summary?: string; status?: string; approvalId?: string }>("/repositories/clone", { repository });
+        setNotice(data.approvalId ? t("tab.clonePending") : data.summary ?? t("tab.cloneComplete"));
+        await load();
+      } catch {
+        setNotice(t("tab.cloneError"));
+      } finally {
+        setCloning(null);
+      }
+    };
+
+    const localNames = new Set(repositories.map((repo) => repo.repository));
 
     return (
       <div className="flex flex-col gap-4 p-4">
@@ -68,6 +99,8 @@ function createTab(app: TermixApp) {
           {failed && <p className="mt-2 text-sm text-destructive">{t("tab.error")}</p>}
         </section>
 
+        {notice && <p role="status" className="rounded border border-border p-3 text-sm">{notice}</p>}
+
         <section className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <GitBranch className="h-4 w-4" />
@@ -87,6 +120,30 @@ function createTab(app: TermixApp) {
             </ul>
           )}
         </section>
+
+        {status?.authenticated && (
+          <section className="flex flex-col gap-2">
+            <h3 className="font-medium">{t("tab.available")}</h3>
+            {remoteRepositories.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("tab.noRemote")}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded border border-border">
+                {remoteRepositories.map((repo) => (
+                  <li key={repo.nameWithOwner} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-sm">{repo.nameWithOwner}</p>
+                      {repo.description && <p className="truncate text-xs text-muted-foreground">{repo.description}</p>}
+                    </div>
+                    <button type="button" disabled={Boolean(cloning) || localNames.has(repo.nameWithOwner)} onClick={() => void clone(repo.nameWithOwner)} className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-2 py-1 text-xs disabled:opacity-50">
+                      <Download className="h-3.5 w-3.5" />
+                      {localNames.has(repo.nameWithOwner) ? t("tab.cloned") : cloning === repo.nameWithOwner ? t("tab.cloning") : t("tab.clone")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     );
   };
