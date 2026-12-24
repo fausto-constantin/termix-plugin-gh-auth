@@ -578,6 +578,7 @@ describe("per-user repository workspace isolation", () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-common-dir-"));
     const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-common-outside-"));
     try {
+      await fs.mkdir(path.join(outside, ".git"), { recursive: true });
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
