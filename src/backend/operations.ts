@@ -88,6 +88,22 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     },
   });
 
+  ctx.operations.register("gh-auth.delete-file", {
+    describe: (input) => {
+      const repository = parseRepositoryIdentifier(repositoryInput(input)).identifier;
+      const filePath = validateRepositoryRelativePath(input.path);
+      return "Would permanently delete " + filePath + " from " + repository + ".";
+    },
+    run: async (input, context) => {
+      const result = await service.deleteFile(repositoryInput(input), String(input.path ?? ""), context.signal);
+      return {
+        summary: "Deleted " + result.path + " from " + result.repository + ".",
+        changed: true,
+        data: result,
+      };
+    },
+  });
+
   ctx.operations.register("gh-auth.repository-branches", {
     run: async (input, context) => {
       const result = await service.repositoryBranches(repositoryInput(input), context.signal);
