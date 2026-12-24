@@ -64,7 +64,20 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   ctx.operations.register("gh-auth.read-file", {
     run: async (input, context) => {
       const result = await service.readFile(repositoryInput(input), String(input.path ?? ""), context.signal);
-      return { summary: "Read " + result.path + " from " + result.repository + " at HEAD.", data: result };
+      return { summary: "Read " + result.path + " from the working tree of " + result.repository + ".", data: result };
+    },
+  });
+
+  ctx.operations.register("gh-auth.write-file", {
+    describe: (input) => "Would write " + String(input.path ?? "a file") + " in " + String(input.repository ?? "the selected repository") + ".",
+    run: async (input, context) => {
+      if (typeof input.content !== "string") throw new Error("File content must be text.");
+      const result = await service.writeFile(repositoryInput(input), String(input.path ?? ""), input.content, context.signal);
+      return {
+        summary: "Wrote " + result.bytes + " bytes to " + result.path + " in " + result.repository + ".",
+        changed: true,
+        data: result,
+      };
     },
   });
 
