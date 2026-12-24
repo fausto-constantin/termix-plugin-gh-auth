@@ -1,42 +1,27 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express, { type Router } from "express";
-import {
-  createMockCtx,
-  createTestDb,
-  type MockPluginContext,
-  type TestDb,
-} from "@termix-ssh/plugin-sdk/testing";
+import { createMockCtx, type MockPluginContext } from "@termix-ssh/plugin-sdk/testing";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
 import { activate } from "../../src/backend/index.js";
+import { parseRepositoryIdentifier } from "../../src/backend/git-service.js";
 
-const pluginDir = fileURLToPath(new URL("../..", import.meta.url));
 const manifest = manifestJson as unknown as PluginManifest;
-
-let db: TestDb;
 let mock: MockPluginContext;
 let server: http.Server;
 let port: number;
 
 beforeEach(async () => {
-  db = await createTestDb(pluginDir);
-  db.sqlite
-    .prepare("INSERT INTO users (id, username) VALUES (?, ?)")
-    .run("user-1", "user-1");
-
+  vi.stubEnv("GITHUB_TOKEN", "");
   let router: Router | null = null;
   mock = createMockCtx({
     pluginId: manifest.id,
     manifest,
-    // The rules of the plugin process the backend runs in.
-    sandbox: true,
     capabilities: manifest.capabilities,
-    db: db.database,
     router: () => (router = express.Router()),
-    permissions: ["hello-world.use"],
+    permissions: ["gh-auth.use", "gh-auth.manage"],
   });
   await activate(mock.ctx);
 
@@ -53,36 +38,53 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  db.close();
+  if (server?.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
+  vi.unstubAllEnvs();
 });
 
-async function request(method: string, path: string, body?: unknown) {
-  const response = await fetch(`http://127.0.0.1:${port}${path}`, {
-    method,
-    headers: body ? { "content-type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
+async function request(path: string) {
+  const response = await fetch("http://127.0.0.1:" + port + path);
   return { status: response.status, body: await response.json() };
 }
 
-describe("notes routes", () => {
-  it("adds a note and lists it with the admin greeting", async () => {
-    await mock.ctx.settings.set("greeting", "Hi there");
-
-    const created = await request("POST", "/notes", { text: "first" });
-    expect(created.status).toBe(201);
-    expect(created.body).toEqual({ success: true });
-
-    const list = await request("GET", "/notes");
-    expect(list.body.greeting).toBe("Hi there");
-    expect(list.body.notes).toEqual([
-      expect.objectContaining({ userId: "user-1", text: "first" }),
-    ]);
+describe("GitHub Auth routes", () => {
+  it("reports missing token without exposing environment values", async () => {
+    const result = await request("/status");
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual({
+      configured: false,
+      authenticated: false,
+      error: "GITHUB_TOKEN is not configured.",
+    });
+    expect(JSON.stringify(result.body)).not.toContain("GITHUB_TOKEN=");
   });
 
-  it("refuses an empty note", async () => {
-    const created = await request("POST", "/notes", { text: "  " });
-    expect(created.status).toBe(400);
+  it("lists the exact declared operation handlers", () => {
+    const declared = manifest.contributes?.operations?.actions?.map((action) => action.id) ?? [];
+    expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
+    expect(declared).toHaveLength(13);
   });
+
+  it("registers the clone route through the operation boundary", async () => {
+    const handler = mock.operationHandlers.get("gh-auth.clone-repository");
+    expect(handler).toBeDefined();
+    expect(typeof handler?.run).toBe("function");
+  });
+});
+
+describe("repository identifier validation", () => {
+  it("accepts a GitHub owner/name identifier", () => {
+    expect(parseRepositoryIdentifier("octocat/hello-world")).toEqual({
+      owner: "octocat",
+      name: "hello-world",
+      identifier: "octocat/hello-world",
+    });
+  });
+
+  it.each(["../secret", "/etc/passwd", "owner/name/extra", "owner/..", "owner name/repo", "https://github.com/owner/repo"])(
+    "rejects unsafe repository identifier %s",
+    (value) => {
+      expect(() => parseRepositoryIdentifier(value)).toThrow();
+    },
+  );
 });
