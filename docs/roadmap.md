@@ -1,98 +1,97 @@
 # Product and Engineering Roadmap
 
-**Status:** planned; all milestones below are pending unless explicitly marked otherwise in implementation tracking.
+**Status:** initial implementation in progress. Implementation tasks are tracked separately from test and runtime verification.
 
 ## Milestone 0 — Product foundation
 
-**Outcome:** replace template identity and establish a shared product/engineering contract.
+**Complete — documentation only**
 
 - PRD and user stories.
 - Spec Kit feature specification, plan, and tasks.
-- Architecture, engineering, security, and test strategy.
+- Architecture, engineering, security, testing, deployment, and decision records.
 - README and contributor guidance.
-
-**Exit gate:** scope and security boundaries reviewed by project owner.
 
 ## Milestone 1 — Plugin identity and secure foundation
 
-**Outcome:** a real Termix plugin skeleton with safe configuration, process, and workspace adapters.
+**Implementation present — verification pending**
 
-- Final manifest identity and capabilities.
-- Secret environment contract.
-- Fixed executable process adapter.
-- Output/time/concurrency controls.
-- Workspace path and ownership enforcement.
-- Structured errors and redaction tests.
+- Replaced starter identity and notes scaffold.
+- Declared GITHUB_TOKEN as a secret environment variable.
+- Added fixed-executable process adapter for Git and GitHub CLI.
+- Added output bounds, timeouts, cancellation, redaction, and structured errors.
+- Added plugin-owned workspace root validation and repository path containment.
+- Defined shared workspace access and administrator-only mutation permission.
 
-**Exit gate:** no secret exposure, no arbitrary command execution, no workspace escape.
+Remaining: automated security tests, process edge-case tests, SDK validation, and review of all Git config/filter edge cases.
 
 ## Milestone 2 — GitHub authentication and discovery
 
-**Outcome:** reliable GitHub connection and repository discovery.
+**Implementation present — verification pending**
 
-- gh authentication status and identity.
-- Bounded repository listing.
-- Token permission documentation.
-- Missing binary, invalid token, and API error handling.
+- GitHub authentication status and identity lookup.
+- Bounded repository discovery (up to 100 results per operation).
+- Missing token and missing binary error states.
+- Fine-grained token guidance and rotation documentation.
 
-**Exit gate:** least-privilege credential can discover only intended repositories.
+Remaining: verify token permissions and actual GitHub API/CLI behavior with a least-privilege test token.
 
 ## Milestone 3 — Local Git inspection and clone
 
-**Outcome:** safe local workspace repository workflows.
+**Implementation present — verification pending**
 
-- Clone approved GitHub remotes.
-- Local repository listing.
-- Status, diff, branches, and recent history.
-- Per-repository locking and output bounds.
+- Plugin-managed local repository discovery.
+- GitHub HTTPS clone using the fixed GitHub CLI credential helper.
+- Status, diff summary, branches, and recent history.
+- Canonical path checks, symlink rejection, and per-repository mutation lock.
 
-**Exit gate:** inspection is read-only and all paths remain within workspace.
+Remaining: test path attacks, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
 
 ## Milestone 4 — Controlled Git mutations
 
-**Outcome:** explicit developer collaboration operations.
+**Implementation present — verification pending**
 
-- Checkout.
-- Fetch and pull.
-- Commit.
-- Push without force options.
-- Operation risk and permission enforcement.
+- Existing branch checkout.
+- Fetch from validated GitHub origin.
+- Fast-forward-only pull.
+- Explicit-path commit with controlled author identity.
+- Push current branch to validated GitHub origin without force options.
+- Administrator-only gh-auth.manage permission.
 
-**Exit gate:** host authorization/approval behavior verified; no destructive operations.
+Remaining: verify Git CLI semantics, GitHub permission requirements, approval behavior, and conflict handling in a test instance.
 
 ## Milestone 5 — Termix UI and AI assistant workflows
 
-**Outcome:** users and assistant can discover and use supported operations.
+**Partial implementation — verification pending**
 
-- Connection and workspace dashboard.
-- Operation registration and discoverability.
-- Localized states and bounded output rendering.
-- Assistant read workflows; approved mutations where host policy allows.
+- Connection dashboard.
+- Local and remote repository listing.
+- Clone action routed through Termix Operations.
+- Thirteen declared and registered operations with assistant surface declarations.
 
-**Exit gate:** host integration and frame sandbox behavior verified.
+Remaining: richer status/diff/history UI, branch/mutation UI, operation discovery tests, and actual assistant approval verification. Host policy may keep unsigned plugin actions disabled until an administrator permits them.
 
 ## Milestone 6 — Deployment, security, and release
 
-**Outcome:** reproducible installation and production-test-ready release candidate.
+**Deployment artifacts present — build not verified**
 
-- Additive Docker image extension with Git and gh.
-- Secret injection and rotation guide.
-- Full tests, typecheck, validation, build, format, package.
-- Security review and runtime integration verification.
-- Release notes and operator handover.
+- Additive Dockerfile extending ghcr.io/termix-ssh/termix:latest.
+- Installs Git and GitHub CLI.
+- Compose override injects GITHUB_TOKEN from deployment secrets.
+- Deployment and secret-rotation guide.
 
-**Exit gate:** all P0 requirements pass, owner authorizes verification, and production test checklist is complete.
+Remaining: build the image, verify entrypoint/data volume/runtime user, run non-production integration tests, complete security review, and prepare operator handover.
 
 ## Deferred opportunities
 
-- GitHub pull request and issue workflows.
+- Per-user repository workspace isolation.
+- GitHub pull-request and issue workflows.
 - GitHub Enterprise Server.
 - Multiple GitHub identities and credential profiles.
 - Remote Termix host execution.
 - Repository templates and organization policy.
 - Code review and agent-generated change proposals.
-- GitHub Actions observation (not workflow mutation) if separately scoped.
+- GitHub Actions observation (not workflow mutation).
 
-## Current progress
+## Verification status
 
-The product and engineering documentation baseline has been added. Feature implementation and verification remain separate workstreams and are still pending. See the Spec Kit task list for task-level status.
+Tests, typecheck, plugin validation, build, format checks, Docker build, runtime integration, and assistant behavior have not been run. Do not interpret implementation checkboxes as test pass rate or production readiness. See the Spec Kit tasks and test strategy.
