@@ -80,7 +80,7 @@ Termix loads plugin backend code in-process. There is no plugin OS sandbox: capa
 
 ## 7. Workspace and sharing model
 
-Repositories are stored under the plugin's own data directory and named from validated GitHub owner/repository identifiers. The initial implementation uses a **shared workspace** for all users granted `gh-auth.use` (admin-only by default; administrators may grant it to selected users); `gh-auth.manage` is admin-only and required for mutations. The shared token represents one GitHub identity for all users. This is an explicit first-release limitation, not per-user isolation.
+Repositories are stored under the plugin's own data directory and named from validated GitHub owner/repository identifiers. Each signed-in Termix actor receives a separate workspace under `repositories/<sha256(actor)[0:32]>`; raw user identifiers are not used as filesystem paths. `gh-auth.use` is required for reads and `gh-auth.manage` for mutations. The deployment GitHub token remains shared across actors and represents one GitHub identity.
 
 ## 8. Data and persistence
 
