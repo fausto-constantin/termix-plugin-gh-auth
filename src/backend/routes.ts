@@ -11,7 +11,7 @@ function sendError(res: Response, error: unknown): void {
       : error.code === "binary_file_not_supported" ? 415
       : error.code === "invalid_input" ? 400
       : error.code === "repository_exists" || error.code === "operation_conflict" ? 409
-      : error.code === "workspace_violation" || error.code === "remote_not_allowed" || error.code === "repository_filter_not_allowed" || code === "repository_config_not_allowed" || error.code === "repository_config_not_allowed" ? 403
+      : error.code === "workspace_violation" || error.code === "remote_not_allowed" || error.code === "repository_filter_not_allowed" || error.code === "repository_config_not_allowed" ? 403
       : error.code === "process_timeout" ? 504
       : error.code === "concurrency_limit" ? 429
       : 502;
@@ -30,7 +30,7 @@ function sendOperationError(res: Response, outcome: { error?: string; errorCode?
     : code === "binary_file_not_supported" ? 415
     : code === "invalid_input" ? 400
     : code === "repository_exists" || code === "operation_conflict" ? 409
-    : code === "workspace_violation" || code === "remote_not_allowed" || code === "repository_filter_not_allowed" ? 403
+    : code === "workspace_violation" || code === "remote_not_allowed" || code === "repository_filter_not_allowed" || code === "repository_config_not_allowed" ? 403
     : code === "process_timeout" ? 504
     : code === "concurrency_limit" ? 429
     : 502;
