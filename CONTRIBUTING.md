@@ -2,7 +2,7 @@
 
 ## Before changing code
 
-Read [AGENTS.md](AGENTS.md), the [engineering guide](docs/engineering-guide.md), the [architecture](docs/architecture.md), and the [Spec Kit task list](../specs/001-github-git-assistant/tasks.md). Also read the SDK's `PLUGIN-GUIDE.md` from the installed package.
+Read [AGENTS.md](AGENTS.md), the [engineering guide](docs/engineering-guide.md), the [architecture](docs/architecture.md), and the [Spec Kit task list](specs/001-github-git-assistant/tasks.md). Also read the SDK's `PLUGIN-GUIDE.md` from the installed package.
 
 The repository is a Termix plugin, not a standalone Git server. Keep integrations within the public Termix Plugin SDK and preserve compatibility with upstream Termix.
 
