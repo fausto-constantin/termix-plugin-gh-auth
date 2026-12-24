@@ -1,90 +1,74 @@
 # Deployment Guide
 
-- **Status:** planned deployment contract; not yet validated as an installable image.
-- **Scope:** self-hosted Termix deployment with the GitHub Auth plugin.
-- **Principle:** extend the official Termix runtime; do not fork Termix or replace its startup behavior.
+**Status:** deployment files are present but the custom image has not been built or runtime-tested.
 
-## 1. Runtime prerequisites
+## Runtime requirements
 
-The plugin backend needs:
-- Git (`git`) for local repository operations.
-- GitHub CLI (`gh`) for GitHub API access and Git HTTPS credential integration.
-- A Termix runtime version compatible with the plugin manifest and installed SDK.
+The plugin requires:
+- Git (`git`) for repository operations.
+- GitHub CLI (`gh`) for GitHub API access and Git HTTPS credential-helper integration.
+- A Termix version compatible with the manifest engine requirement.
 
-Do not assume these binaries exist in the stock Termix image. Confirm their availability in the exact image tag being deployed.
+The official Termix image is `ghcr.io/termix-ssh/termix:latest`. The official Dockerfile is based on Node 26 slim and the upstream entrypoint launches the Termix plugin launcher. Its documented runtime package set does not include Git or GitHub CLI.
 
-## 2. Additive image strategy
+## Build the additive runtime image
 
-Use a separate Dockerfile that extends a pinned official Termix image and adds only the required packages. Before using the image in a real environment, verify:
-- The exact official image reference and tag.
-- The base distribution and package manager.
-- The upstream entrypoint and command.
-- The expected runtime user and filesystem permissions.
-- The persistent Termix data volume path.
-- Git and GitHub CLI versions and update cadence.
+This repository includes `docker/termix-gh-auth.Dockerfile`. It extends the official Termix image and installs Git and GitHub CLI. It deliberately preserves the upstream entrypoint, command, data volume, and runtime user model.
 
-Do not overwrite the upstream entrypoint, CMD, user, or volume contract unless the pinned upstream image requires a documented adjustment. Keep the Dockerfile separate from the plugin's normal package build.
-
-A conceptual Dockerfile shape is:
-
-```dockerfile
-ARG TERMIX_BASE_IMAGE
-FROM ${TERMIX_BASE_IMAGE}
-
-# Install git and GitHub CLI using the package installation instructions
-# for the exact pinned base image. Preserve upstream startup configuration.
+```bash
+docker build \
+  -f docker/termix-gh-auth.Dockerfile \
+  --build-arg TERMIX_BASE_IMAGE=ghcr.io/termix-ssh/termix:latest \
+  -t termix-gh-auth:local .
 ```
 
-This is intentionally a template, not a complete build recipe. Do not build or deploy it until the upstream base image and package instructions have been verified.
+For reproducible production use, pin `TERMIX_BASE_IMAGE` to a specific stable Termix version or digest after the image has been validated. Keep the custom image updated as upstream Termix and Git/GitHub CLI receive security updates.
 
-## 3. Inject the GitHub token
+## Compose integration
 
-Configure the secret in the deployment platform's secret manager or protected environment. For Compose, the expected environment contract is:
+Merge `docker/compose.override.example.yml` with the official Termix Compose deployment. It builds the custom image and injects the token from the deployment environment.
 
 ```yaml
 services:
   termix:
+    build:
+      context: .
+      dockerfile: docker/termix-gh-auth.Dockerfile
+      args:
+        TERMIX_BASE_IMAGE: ghcr.io/termix-ssh/termix:latest
+    image: termix-gh-auth:local
     environment:
-      GITHUB_TOKEN: ${GITHUB_TOKEN:?GITHUB_TOKEN must be configured}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?Set GITHUB_TOKEN in your deployment secrets}
 ```
 
-The environment variable is the credential source. The plugin manifest must declare it as a secret, and the backend must pass it explicitly to the child process that requires it. Never add the literal token to the Compose file, Dockerfile, image build arguments, labels, command line, or source control.
+Do not place the token in the Dockerfile, image build arguments, command line, labels, source control, or support bundles.
 
-Prefer a fine-grained token scoped to only the repositories and permissions required by the enabled operations. Validate exact permissions before production use. Establish a rotation and revocation procedure.
+## Plugin environment contract
 
-## 4. Plugin installation
+`GITHUB_TOKEN` is declared in `manifest.json` with `secret: true` and `required: false`. It is optional at activation so the plugin can load and show a useful not-configured state. Termix passes only manifest-declared environment variables to the plugin process.
 
-1. Confirm the Termix version satisfies the plugin manifest engine requirement.
-2. Install the plugin using the supported Termix plugin installation flow.
-3. Configure the `GITHUB_TOKEN` secret in the Termix runtime.
-4. Ensure `git` and `gh` are present in the plugin process environment.
-5. Grant the plugin permission only to intended users.
-6. Verify authentication readiness without exposing the credential.
-7. Enable assistant-facing operations only after reviewing each operation's risk and permission.
+When an authenticated operation runs, the backend passes `GH_TOKEN` and `GITHUB_TOKEN` explicitly to the child process. The token is not written to Git config, remote URLs, or credential files. Git HTTPS uses the fixed `gh auth git-credential` helper.
 
-## 5. Persistent storage
+## Token permissions
 
-Repository working trees must be stored in the plugin-owned data directory provided by the SDK. Do not bind-mount arbitrary host paths into the plugin or accept arbitrary absolute paths from users. Backups of the Termix data volume may contain source code and repository metadata; protect them accordingly.
+Use a fine-grained token limited to the repositories the plugin should access. Validate the exact repository permissions needed for list, clone, fetch, pull, and push before production. The plugin uses one shared token identity for all users with access to the shared workspace.
 
-## 6. Operational maintenance
+## Persistent data
 
-- Pin the official Termix base image to a tested version.
-- Update the base image and Git/gh packages through a controlled change.
-- Monitor GitHub token expiration and rotate before expiry.
-- Revoke the token immediately if it may have been exposed.
-- Keep repository storage quotas and cleanup policy under review.
-- Do not collect logs that contain process environment or raw authorization headers.
+Git working trees are stored in the plugin-owned Termix data directory. Preserve the official `/app/data` volume. Backups include repository source and metadata and must be protected as sensitive data.
 
-## 7. Deployment verification gate
+## Non-production verification gate
 
-Before production testing, verify in a non-production Termix instance:
-- [ ] Official base image tag and startup contract are confirmed.
-- [ ] Git and gh binaries are installed and executable by the plugin runtime user.
-- [ ] Termix persistent data mounts remain unchanged.
-- [ ] Secret injection works without appearing in container metadata or logs.
-- [ ] Plugin sees the secret only in backend context.
-- [ ] Authentication and Git HTTPS work without token-bearing URLs.
-- [ ] Workspace ownership and path confinement work with the actual volume.
-- [ ] Token rotation and revocation behave as expected.
+- [ ] Confirm the selected official Termix image tag/digest.
+- [ ] Build the custom image and confirm Git and GitHub CLI versions.
+- [ ] Confirm upstream entrypoint, command, volume, and runtime user behavior are unchanged.
+- [ ] Confirm Git and gh are executable by the Termix plugin runtime user.
+- [ ] Inject a test token using the deployment secret mechanism.
+- [ ] Confirm the plugin reports configured/authenticated without exposing the token.
+- [ ] Verify repository listing, clone, status, diff, branch, log, fetch, pull, commit, and push.
+- [ ] Verify non-admin users cannot invoke mutation operations.
+- [ ] Verify assistant operation discovery and Termix approval behavior.
+- [ ] Rotate/revoke the test token and verify safe failure behavior.
+- [ ] Review filesystem, hook/filter, and remote URL security behavior.
 
-This guide describes the target deployment contract. It is not evidence that a custom image has been built or runtime-tested.
+This guide and Dockerfile have not been built or runtime-tested. Production deployment is not authorized by this documentation change.
