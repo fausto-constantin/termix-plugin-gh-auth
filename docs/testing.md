@@ -4,7 +4,7 @@
 
 This document defines required verification. It does not assert that any checks have run. The project owner must explicitly authorize the verification phase before tests, builds, typechecks, lint/format checks, Docker validation, runtime debugging, CI/CD, or deployment are executed.
 
-## Test layers
+## Current authored tests\n\n- `tests/backend/routes.test.ts`: missing-token route response, operation declaration/registration parity, permission risk mapping, and repository identifier validation.\n- `tests/backend/git-service.test.ts`: authenticated child-process environment forwarding and token redaction from process errors.\n\nThese tests have been authored but **not executed**. Workspace symlink/path confinement, process timeout/cancellation, clone cleanup, remote allowlisting, filter rejection, Git mutations, and authorization denial still need expanded coverage.\n\n## Test layers
 
 ### Unit tests
 
