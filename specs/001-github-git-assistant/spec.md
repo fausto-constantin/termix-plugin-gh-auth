@@ -82,7 +82,7 @@ As a user, I want a plugin tab showing authentication readiness, available repos
 ## Functional requirements
 
 - **FR-001:** Declare `GITHUB_TOKEN` in the plugin manifest as secret; requiredness must be chosen to allow safe activation when unconfigured, with readiness reported explicitly.
-- **FR-002:** Use `ctx.process.run` with fixed executable names and argument arrays; no shell.
+- **FR-002:** Use `ctx.process.run` with fixed executable names and argument arrays; do not invoke a shell directly or accept caller-provided command text. The Git credential helper is a fixed plugin-owned helper string.
 - **FR-003:** Explicitly provide child-process env values needed by GitHub CLI.
 - **FR-004:** Use a Git credential helper integration; never persist plaintext token credentials.
 - **FR-005:** Store data under the plugin-owned data directory.
