@@ -44,7 +44,7 @@ flowchart LR
 | `gh-auth.list-local-repositories` | read | use | List managed local clones |
 | `gh-auth.clone-repository` | change | manage | Clone an approved GitHub repository |
 | `gh-auth.repository-status` | read | use | Working tree status |
-| `gh-auth.repository-diff` | read | use | Bounded working-tree patch (256 KiB process output cap) |
+| `gh-auth.repository-diff` | read | use | Bounded working-tree patch (256 KiB process output cap) |\n| `gh-auth.read-file` | read | use | Read a committed text file at HEAD |
 | `gh-auth.repository-branches` | read | use | Local branch list |
 | `gh-auth.repository-log` | read | use | Recent commit summaries |
 | `gh-auth.checkout-branch` | change | manage | Switch existing local branch |
