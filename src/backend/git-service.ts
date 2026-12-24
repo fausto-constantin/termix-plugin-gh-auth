@@ -6,6 +6,7 @@ const MAX_OUTPUT_BYTES = 256 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
+const GIT_BRANCH = /^(?!-)(?!\.)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._/-]{1,128}(?<!\.)$/;
 
 export interface CommandResult {
   stdout: string;
@@ -27,7 +28,12 @@ export interface GitService {
   repositoryStatus(repository: string): Promise<{ repository: string; status: string }>;
   repositoryDiff(repository: string): Promise<{ repository: string; diff: string }>;
   repositoryBranches(repository: string): Promise<{ repository: string; branches: string[] }>;
-  repositoryLog(repository: string, limit?: number): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
+  repositoryLog(repository: string, limit?: number, signal?: AbortSignal): Promise<{ repository: string; commits: Array<{ hash: string; subject: string; date: string }> }>;
+  checkoutBranch(repository: string, branch: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
+  fetchRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; fetched: boolean }>;
+  pullRepository(repository: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
+  commitChanges(repository: string, message: string, signal?: AbortSignal): Promise<{ repository: string; commit: string }>;
+  pushChanges(repository: string, signal?: AbortSignal): Promise<{ repository: string; branch: string }>;
 }
 
 export class GitServiceError extends Error {
@@ -75,7 +81,7 @@ export function createGitService(ctx: PluginContext): GitService {
   const run = async (
     executable: "git" | "gh",
     args: string[],
-    options: { cwd?: string; timeoutMs?: number; githubAuth?: boolean } = {},
+    options: { cwd?: string; timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {},
   ): Promise<CommandResult> => {
     if (options.githubAuth && !token) {
       throw new GitServiceError("Configure GITHUB_TOKEN in the Termix deployment environment.", "configuration_missing");
@@ -83,6 +89,8 @@ export function createGitService(ctx: PluginContext): GitService {
 
     const env: Record<string, string> = {
       GIT_TERMINAL_PROMPT: "0",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CONFIG_GLOBAL: "/dev/null",
       GH_PROMPT_DISABLED: "1",
       ...(options.githubAuth && token ? { GH_TOKEN: token, GITHUB_TOKEN: token } : {}),
     };
@@ -104,16 +112,22 @@ export function createGitService(ctx: PluginContext): GitService {
 
     let stdout = "";
     let stderr = "";
+    let outputBytes = 0;
     let outputExceeded = false;
     const append = (current: string, chunk: string): string => {
-      const next = current + chunk;
-      if (Buffer.byteLength(next, "utf8") > MAX_OUTPUT_BYTES) {
+      const bytes = Buffer.from(chunk, "utf8");
+      const remaining = Math.max(0, MAX_OUTPUT_BYTES - outputBytes);
+      outputBytes += bytes.byteLength;
+      if (outputBytes > MAX_OUTPUT_BYTES) {
         outputExceeded = true;
         handle.kill("SIGKILL");
-        return next.slice(0, MAX_OUTPUT_BYTES);
+        return current + bytes.subarray(0, remaining).toString("utf8");
       }
-      return next;
+      return current + chunk;
     };
+    const abort = () => handle.kill("SIGTERM");
+    if (options.signal?.aborted) abort();
+    else options.signal?.addEventListener("abort", abort, { once: true });
     handle.onStdout((chunk) => { stdout = append(stdout, chunk); });
     handle.onStderr((chunk) => { stderr = append(stderr, chunk); });
 
@@ -122,6 +136,8 @@ export function createGitService(ctx: PluginContext): GitService {
       exit = await handle.exited;
     } catch (error) {
       throw new GitServiceError(safeOutput(error instanceof Error ? error.message : "Process could not start.", token), "process_failed");
+    } finally {
+      options.signal?.removeEventListener("abort", abort);
     }
 
     if (outputExceeded) throw new GitServiceError("Git command output exceeded the configured safety limit.", "output_limit_exceeded");
@@ -163,9 +179,12 @@ export function createGitService(ctx: PluginContext): GitService {
     return real;
   };
 
-  const git = async (identifier: string, args: string[], timeoutMs = DEFAULT_TIMEOUT_MS) => {
+  const git = async (identifier: string, args: string[], options: { timeoutMs?: number; githubAuth?: boolean; signal?: AbortSignal } = {}) => {
     const cwd = await repoPath(identifier);
-    return run("git", ["-C", cwd, ...args], { timeoutMs });
+    const prefix = options.githubAuth
+      ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null"]
+      : ["-c", "core.hooksPath=/dev/null"];
+    return run("git", [...prefix, "-C", cwd, ...args], { timeoutMs: options.timeoutMs, githubAuth: options.githubAuth, signal: options.signal });
   };
 
   return {
@@ -226,7 +245,7 @@ export function createGitService(ctx: PluginContext): GitService {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
       const remote = `https://github.com/${parsed.identifier}.git`;
-      await run("git", ["-c", "credential.helper=!gh auth git-credential", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true });
+      await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true });
       return { repository: parsed.identifier, path: path.relative(root, destination) };
     },
 
@@ -245,9 +264,9 @@ export function createGitService(ctx: PluginContext): GitService {
       return { repository: parseRepositoryIdentifier(identifier).identifier, branches: result.stdout.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 200) };
     },
 
-    async repositoryLog(identifier, limit = 10) {
+    async repositoryLog(identifier, limit = 10, signal) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new GitServiceError("Commit limit must be between 1 and 50.", "invalid_input");
-      const result = await git(identifier, ["log", `--max-count=${limit}`, "--format=%h%x09%s%x09%cs"]);
+      const result = await git(identifier, ["log", "--max-count=" + limit, "--format=%h%x09%s%x09%cs"], { signal });
       const commits = result.stdout.split("\n").filter(Boolean).slice(0, limit).map((line) => {
         const [hash, subject, date] = line.split("\t");
         return { hash: (hash ?? "").slice(0, 40), subject: (subject ?? "").slice(0, 300), date: (date ?? "").slice(0, 20) };
