@@ -6,7 +6,7 @@ import { createMockCtx, type MockPluginContext } from "@termix-ssh/plugin-sdk/te
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
 import { activate } from "../../src/backend/index.js";
-import { parseRepositoryIdentifier } from "../../src/backend/git-service.js";
+import { parseRepositoryIdentifier, validateRepositoryRelativePath } from "../../src/backend/git-service.js";
 
 const manifest = manifestJson as unknown as PluginManifest;
 let mock: MockPluginContext;
@@ -62,7 +62,7 @@ describe("GitHub Auth routes", () => {
   it("lists the exact declared operation handlers", () => {
     const declared = manifest.contributes?.operations?.actions?.map((action) => action.id) ?? [];
     expect([...mock.operationHandlers.keys()].sort()).toEqual([...declared].sort());
-    expect(declared).toHaveLength(13);
+    expect(declared).toHaveLength(14);
     for (const action of manifest.contributes?.operations?.actions ?? []) {
       expect(action.permission).toBe(action.risk === "change" ? "manage" : "use");
     }
@@ -88,6 +88,19 @@ describe("repository identifier validation", () => {
     "rejects unsafe repository identifier %s",
     (value) => {
       expect(() => parseRepositoryIdentifier(value)).toThrow();
+    },
+  );
+});
+
+describe("repository file path validation", () => {
+  it("accepts a repository-relative source path", () => {
+    expect(validateRepositoryRelativePath("src/index.ts")).toBe("src/index.ts");
+  });
+
+  it.each(["../secret", "/etc/passwd", ".git/config", "src/../secret", "src\\\\index.ts", "file:stream", ""])(
+    "rejects unsafe file path %s",
+    (value) => {
+      expect(() => validateRepositoryRelativePath(value)).toThrow();
     },
   );
 });
