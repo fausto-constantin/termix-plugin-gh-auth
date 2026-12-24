@@ -8,7 +8,7 @@ This repository is the **Termix GitHub Auth** plugin. Read the installed `node_m
 - Repository: `fausto-constantin/termix-plugin-gh-auth`.
 - Product: GitHub-authenticated Git workflows exposed as Termix Operations for users and the AI assistant.
 - Credential: deployment-provided `GITHUB_TOKEN`, declared secret in manifest.
-- Workspace: plugin-owned local workspace; shared among users granted `gh-auth.use` (admin-only by default).
+- Workspace: separate plugin-owned repository workspace per signed-in Termix actor, keyed by a SHA-256 digest; actorless access is denied. The deployment GitHub token remains shared.
 - Mutation permission: administrator-level `gh-auth.manage`.
 - Runtime: official Termix image extended additively with Git and GitHub CLI.
 
@@ -51,6 +51,6 @@ Perform Git operations only at final delivery. Never force-push or perform destr
 
 ## Current implementation boundary
 
-Implemented code currently covers authentication readiness, GitHub repository discovery, local repository listing, clone, status, diff summary, branches, log, checkout, fetch, fast-forward pull, explicit-path commit, and push. The UI currently covers connection state, local repositories, remote repository discovery, and clone. Per-user workspaces are implemented using a SHA-256 digest of the Termix actor ID; the deployment token remains shared. PR/issue workflows, GitHub Enterprise, remote SSH-host execution, and destructive Git commands are not implemented.
+Implemented code currently covers authentication readiness, GitHub repository discovery, local repository listing, clone, status, diff summary, branches, log, checkout, fetch, fast-forward pull, explicit-path commit, and push. The UI currently covers connection state, local repositories, remote repository discovery, clone, and repository inspection (status, diff, branches, recent commits). Per-user workspaces are implemented using a SHA-256 digest of the Termix actor ID; the deployment token remains shared. PR/issue workflows, GitHub Enterprise, remote SSH-host execution, and destructive Git commands are not implemented.
 
 Tests have been authored but not executed. Do not claim production readiness until owner-authorized verification and security review are complete.
