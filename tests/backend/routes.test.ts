@@ -5,6 +5,7 @@ import express, { type Router } from "express";
 import { createMockCtx, type MockPluginContext } from "@termix-ssh/plugin-sdk/testing";
 import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
+import authzJson from "../../authz.json";
 import { activate } from "../../src/backend/index.js";
 import { parseRepositoryIdentifier, validateRepositoryRelativePath } from "../../src/backend/git-service.js";
 
@@ -79,6 +80,19 @@ describe("GitHub Auth routes", () => {
     const result = await request("/repositories");
     expect(result.status).toBe(401);
     expect(result.body).toMatchObject({ code: "actor_required" });
+  });
+
+  it("rejects malformed repository inspection paths before invoking operations", async () => {
+    const result = await request("/repositories/invalid%20owner/repo/inspect");
+    expect(result.status).toBe(400);
+    expect(result.body).toMatchObject({ code: "invalid_input" });
+  });
+
+  it("declares authorization for the repository inspection route", () => {
+    expect(authzJson.routes["GET /plugin-api/gh-auth/repositories/:owner/:name/inspect"]).toMatchObject({
+      access: "user",
+      permission: "gh-auth.use",
+    });
   });
 });
 
