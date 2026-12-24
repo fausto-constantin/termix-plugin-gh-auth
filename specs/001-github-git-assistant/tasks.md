@@ -53,7 +53,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T042 Apply read/change risk classifications and permissions.
 - [x] T043 Add RBAC-protected UI routes with OpenAPI documentation.
 - [x] T044 Update `authz.json` for every route and permission.
-- [ ] T045 Add operation registration, authorization, and route tests.
+- [x] T045 Author operation registration, permission/risk mapping, actor authorization, and route tests (execution remains gated).
 
 ## Phase 5 — Frontend
 
