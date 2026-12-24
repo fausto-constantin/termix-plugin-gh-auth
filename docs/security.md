@@ -37,7 +37,8 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Reject absolute paths, traversal, and symlinked repository roots.
 - Resolve canonical paths before operating on a repository. Verify Git's reported worktree root and absolute Git metadata directory on every repository access to reject `core.worktree` redirection.
 - Clone only to a destination that does not already exist.
-- Restrict working-tree file reads/writes and commit paths to validated repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters. File reads are limited to regular UTF-8 text files in the working tree, reject symlinks with `O_NOFOLLOW`, and are capped at 1 MiB. File writes are UTF-8 text, capped at 1 MiB, reject symlink paths, and use a same-directory temporary file plus atomic rename.
+- Restrict working-tree file reads/writes and commit paths to validated repository-relative paths; reject traversal, Git metadata paths, pathspec metacharacters, and control characters. File reads accept valid UTF-8 regular files only, reject symlinks with `O_NOFOLLOW`, and are capped at 1 MiB. File writes are UTF-8 text, capped at 1 MiB, reject symlink paths, use a same-directory temporary file plus atomic rename, and share the actor-scoped per-repository mutation lock.
+- The `gh-auth.write-file` content input is typed as an SDK `secret`, so Termix redacts file contents from stored/displayed operation history. The approval description contains only the validated repository and path, never file contents.
 
 ## Git transport and repository content
 
