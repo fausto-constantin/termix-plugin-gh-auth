@@ -82,7 +82,7 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
 - [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
 - [ ] Mutation permissions and host approval behavior are verified.
-- [ ] GitHub remote allowlist is enforced.
+- [ ] GitHub remote allowlist and local transport-override rejection are enforced.
 - [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
 - [ ] Timeout, cancellation, output limit, and concurrency tests pass.
 - [ ] Missing token/binary and invalid-token paths fail safely.
