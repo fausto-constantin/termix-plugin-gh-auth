@@ -79,7 +79,7 @@ Termix API 2 runs a plugin backend in a separate Node process and checks declare
 
 ## 7. Workspace and sharing model
 
-Repositories are stored under the plugin's own data directory and named from validated GitHub owner/repository identifiers. The initial implementation uses a **shared workspace** for all users granted `gh-auth.use`; `gh-auth.manage` is admin-only and required for mutations. The shared token represents one GitHub identity for all users. This is an explicit first-release limitation, not per-user isolation.
+Repositories are stored under the plugin's own data directory and named from validated GitHub owner/repository identifiers. The initial implementation uses a **shared workspace** for all users granted `gh-auth.use` (admin-only by default; administrators may grant it to selected users); `gh-auth.manage` is admin-only and required for mutations. The shared token represents one GitHub identity for all users. This is an explicit first-release limitation, not per-user isolation.
 
 ## 8. Data and persistence
 
