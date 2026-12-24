@@ -26,7 +26,7 @@ For reproducible production use, pin `TERMIX_BASE_IMAGE` to a specific stable Te
 
 ## Compose integration
 
-Merge `docker/compose.override.example.yml` with the official Termix Compose deployment. It builds the custom image and injects the token from the deployment environment.
+Merge `docker/compose.override.example.yml` with the official Termix Compose deployment. Set `GH_AUTH_PLUGIN_DIR` to the absolute path of this plugin repository if it is not colocated with the primary Compose project. The override builds the custom image and injects the token from the deployment environment.
 
 ```yaml
 services:
@@ -47,7 +47,7 @@ Do not place the token in the Dockerfile, image build arguments, command line, l
 
 `GITHUB_TOKEN` is declared in `manifest.json` with `secret: true` and `required: false`. It is optional at activation so the plugin can load and show a useful not-configured state. Termix passes only manifest-declared environment variables to the plugin process.
 
-When an authenticated operation runs, the backend passes `GH_TOKEN` and `GITHUB_TOKEN` explicitly to the child process. The token is not written to Git config, remote URLs, or credential files. Git HTTPS uses the fixed `gh auth git-credential` helper.
+When an authenticated operation runs, the backend passes `GH_TOKEN` and `GITHUB_TOKEN` explicitly to the child process. The token is not written to Git config, remote URLs, or credential files. Git HTTPS uses the fixed `gh auth git-credential` helper. The backend reads the environment at plugin activation; reload/restart the plugin after rotating the deployment secret.
 
 ## Token permissions
 
