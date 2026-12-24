@@ -406,6 +406,43 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it.each([
+    "https://github.com:443/octocat/hello-world.git",
+    "https://github.com/octocat/hello-world/",
+    "https://github.com/octocat/../hello-world.git",
+    "https://github.com/octocat\\\\hello-world.git",
+    "https://github.com/octocat%2Fhello-world.git",
+  ])("rejects non-canonical GitHub origin URLs: %s", async (remoteUrl) => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-remote-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        if (args.includes("config")) return createHandle("");
+        if (args.includes("remote")) return createHandle(remoteUrl + "\\n");
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\\n" + path.join(cwd, ".git") + "\\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+
+      await expect(service.fetchRepository("octocat/hello-world")).rejects.toMatchObject({ code: "remote_not_allowed" });
+      expect(processRun).not.toHaveBeenCalledWith("git", expect.arrayContaining(["fetch"]), expect.anything());
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects Git metadata that redirects the worktree outside the actor workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-redirect-"));
     const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-outside-"));
