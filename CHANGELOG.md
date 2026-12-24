@@ -23,7 +23,7 @@
 
 ### Documentation
 
-- Added product requirements, Spec Kit, architecture, engineering, security, testing, roadmap, deployment, and decision records.
+- Added product requirements, Spec Kit, architecture, engineering, security, testing, roadmap, deployment, compatibility matrix, operator handover, and decision records.
 - Updated README, AGENTS, and contributor guidance.
 
 ### Verification
