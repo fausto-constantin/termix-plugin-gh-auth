@@ -74,7 +74,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 | FR-006 | Reject paths that escape the managed workspace, including symlink-based escapes. | P0 |
 | FR-007 | Provide typed read operations for authentication, repository discovery, status, bounded diffs, working-tree text-file reads/writes, branches, and history. | P0 |
 | FR-008 | Provide an approved clone workflow restricted to supported GitHub remotes. | P0 |
-| FR-009 | Provide separately permissioned mutation operations for working-tree file writes, checkout, fetch/pull, commit, and push. | P1 |
+| FR-009 | Provide separately permissioned mutation operations for working-tree file writes, branch creation/checkout, fetch/pull, commit, and push. | P1 |
 | FR-010 | Expose declared operations to Termix surfaces, including AI assistant when supported/enabled by host policy. | P0 |
 | FR-011 | Bound subprocess timeout, stdout/stderr size, and concurrent work. | P0 |
 | FR-012 | Redact credentials from process output, errors, and logs. | P0 |
