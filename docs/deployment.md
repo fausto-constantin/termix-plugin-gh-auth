@@ -32,7 +32,7 @@ Merge `docker/compose.override.example.yml` with the official Termix Compose dep
 services:
   termix:
     build:
-      context: .
+      context: ${GH_AUTH_PLUGIN_DIR:-.}
       dockerfile: docker/termix-gh-auth.Dockerfile
       args:
         TERMIX_BASE_IMAGE: ghcr.io/termix-ssh/termix:latest
