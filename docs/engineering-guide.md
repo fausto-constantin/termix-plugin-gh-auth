@@ -43,7 +43,7 @@ docker/
 - For remote operations, verify the `origin` URL is credential-free GitHub HTTPS.
 - Fetch/pull only `origin`; pull must be fast-forward-only.
 - Push only the current branch and never force.
-- Commits require an explicit list of relative paths and a bounded message.
+- Commits require an explicit list of relative paths and a bounded message. Assistant file writes use validated relative paths, reject symlinks, cap content at 1 MiB, and replace files atomically.
 - Disable hooks and system/global Git config for plugin commands.
 - Disable external diff and textconv for diff inspection.
 - Do not enable submodule recursion.
