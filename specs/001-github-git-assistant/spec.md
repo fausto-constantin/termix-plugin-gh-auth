@@ -66,7 +66,7 @@ As an authorized developer, I want to switch branches, fetch/pull, commit, and p
 As a user, I want the assistant to call explicit Git operations so that it can inspect a repository and help with development without unrestricted shell access.
 
 **Acceptance scenarios**
-- Every assistant-capable operation is declared in the manifest and registered by the backend. The assistant can read and write bounded working-tree text files through dedicated read/change-risk operations. The assistant can create a new validated local branch and switch to existing validated branches.
+- Every assistant-capable operation is declared in the manifest and registered by the backend. The assistant can read and write bounded working-tree text files through dedicated read/change-risk operations. The assistant can create a new validated local branch and switch to existing validated branches. It can delete one regular working-tree file only through a destructive-risk operation requiring manage permission and host approval; directories and symlinks are not supported.
 - Read and mutation operations are distinguishable by risk and permission.
 - Host authorization and approval policies are respected.
 - No operation accepts arbitrary executable names or arbitrary command-line arguments. Git's credential-helper protocol uses a fixed, plugin-owned helper command and accepts no caller-provided shell text.
