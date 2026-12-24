@@ -22,7 +22,7 @@
 - Added plugin-owned workspace root validation and repository path containment.
 - Implemented per-user workspace directories keyed by a SHA-256 actor digest; reads require `gh-auth.use` and mutations require `gh-auth.manage`.
 
-Remaining: automated security tests, process edge-case tests, SDK validation, and review of all Git config/filter edge cases.
+Remaining: execute automated security tests when authorized, validate SDK behavior, and review any remaining Git config/filter edge cases.
 
 ## Milestone 2 — GitHub authentication and discovery
 
