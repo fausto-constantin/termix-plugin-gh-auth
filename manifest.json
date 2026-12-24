@@ -56,8 +56,7 @@
         "titleKey": "permissions.use.title",
         "descriptionKey": "permissions.use.description",
         "defaultRoles": [
-          "admin",
-          "user"
+          "admin"
         ]
       },
       {
