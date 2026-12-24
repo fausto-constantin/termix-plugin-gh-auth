@@ -44,7 +44,7 @@ Remaining: verify token permissions and actual GitHub API/CLI behavior with a le
 - Status, bounded diff patches, committed text-file reads, branches, and recent history.
 - Canonical path checks, symlink rejection, and per-repository mutation lock.
 
-Remaining: test path attacks, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
+Remaining: test path attacks, per-user isolation, actor propagation, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
 
 ## Milestone 4 — Controlled Git mutations
 
