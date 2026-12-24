@@ -8,7 +8,7 @@ import type { PluginManifest } from "@termix-ssh/plugin-sdk/manifest";
 import manifestJson from "../../manifest.json";
 import authzJson from "../../authz.json";
 import { activate } from "../../src/backend/index.js";
-import { parseRepositoryIdentifier, validateRepositoryRelativePath } from "../../src/backend/git-service.js";
+import { parseRepositoryIdentifier, validateGitBranchName, validateRepositoryRelativePath } from "../../src/backend/git-service.js";
 
 const manifest = manifestJson as unknown as PluginManifest;
 let mock: MockPluginContext;
@@ -120,6 +120,19 @@ describe("repository identifier validation", () => {
     "rejects unsafe repository identifier %s",
     (value) => {
       expect(() => parseRepositoryIdentifier(value)).toThrow();
+    },
+  );
+});
+
+describe("Git branch name validation", () => {
+  it("accepts a safe feature branch name", () => {
+    expect(validateGitBranchName("feature/new-work")).toBe("feature/new-work");
+  });
+
+  it.each(["../outside", "-option", "feature/..", "feature//name", "feature/.hidden", "feature/name.lock", "feature/"])(
+    "rejects unsafe branch name %s",
+    (value) => {
+      expect(() => validateGitBranchName(value)).toThrow();
     },
   );
 });
