@@ -82,7 +82,8 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Workspace traversal and symlink escape tests pass.
 - [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
 - [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
-- [ ] Mutation permissions and host approval behavior are verified.
+- [ ] Mutation permissions and host approval behavior are verified, including destructive-risk single-file deletion.
+- [ ] Single-file deletion rejects directories, symlinks, traversal, and Git metadata paths without affecting files outside the workspace.
 - [ ] GitHub remote allowlist and local transport-override rejection are enforced.
 - [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
 - [ ] Timeout, cancellation, output limit, and concurrency tests pass.
