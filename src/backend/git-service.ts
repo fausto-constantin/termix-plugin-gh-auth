@@ -319,16 +319,12 @@ export function createGitService(ctx: PluginContext): GitService {
     const parseRemote = (value: string): string => {
       const urls = value.split("\n").map((line) => line.trim()).filter(Boolean);
       if (urls.length !== 1) throw new GitServiceError("Only one origin URL is supported.", "remote_not_allowed");
-      let remote: URL;
-      try { remote = new URL(urls[0]); } catch {
-        throw new GitServiceError("The origin remote must be a GitHub HTTPS URL.", "remote_not_allowed");
-      }
-      if (remote.protocol !== "https:" || remote.hostname !== "github.com" || remote.username || remote.password || remote.port || remote.search || remote.hash) {
-        throw new GitServiceError("Only credential-free GitHub HTTPS origin remotes are supported.", "remote_not_allowed");
-      }
-      const remotePath = remote.pathname.startsWith("/") ? remote.pathname.slice(1) : remote.pathname;
-      const withoutSuffix = remotePath.endsWith(".git") ? remotePath.slice(0, -4) : remotePath;
-      return parseRepositoryIdentifier(withoutSuffix).identifier;
+      // Validate the raw URL instead of relying on URL normalization: URL would
+      // silently normalize default ports, dot segments, and backslash paths.
+      const match = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\/([A-Za-z0-9_.-]{1,100})$/i.exec(urls[0]);
+      if (!match) throw new GitServiceError("Only canonical, credential-free GitHub HTTPS repository URLs are supported.", "remote_not_allowed");
+      const repositoryName = match[2].endsWith(".git") ? match[2].slice(0, -4) : match[2];
+      return parseRepositoryIdentifier(match[1] + "/" + repositoryName).identifier;
     };
     const fetchRepository = parseRemote(fetchResult.stdout);
     const pushRepository = parseRemote(pushResult.stdout);
@@ -340,13 +336,16 @@ export function createGitService(ctx: PluginContext): GitService {
     const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
     const configuredKeys = result.stdout.split("\n").map((key) => key.trim()).filter(Boolean);
     const blockedKeys = configuredKeys.filter((key) =>
-      /^filter\..+\.(clean|smudge|process)$/i.test(key)
-      || /^http(?:\..+)?\.(proxy|extraheader|sslverify|sslcainfo|sslcapath)$/i.test(key)
-      || /^remote\.origin\.(uploadpack|receivepack|proxy)$/i.test(key)
-      || /^core\.(askpass|sshcommand|worktree)$/i.test(key)
+      /^filter\\..+\\.(clean|smudge|process)$/i.test(key)
+      || /^http(?:\\..+)?\\.(proxy|extraheader|sslverify|sslcainfo|sslcapath)$/i.test(key)
+      || /^remote\\.origin\\.(uploadpack|receivepack|proxy|vcs)$/i.test(key)
+      || /^core\\.(askpass|sshcommand|worktree|attributesfile)$/i.test(key)
+      || /^credential\\./i.test(key)
+      || /^url\\..+\\.(insteadof|pushinsteadof)$/i.test(key)
+      || /^include(?:if\\..+)?\\.path$/i.test(key)
     );
     if (blockedKeys.length > 0) {
-      throw new GitServiceError("Repository config contains external filters, transport overrides, or worktree redirection; this operation is disabled.", "repository_config_not_allowed");
+      throw new GitServiceError("Repository config contains external filters, includes, credential helpers, URL rewrites, transport overrides, or worktree redirection; this operation is disabled.", "repository_config_not_allowed");
     }
   };
 
@@ -633,8 +632,8 @@ export function createGitService(ctx: PluginContext): GitService {
 
     async fetchRepository(identifier, signal) {
       return withRepositoryLock(identifier, async () => {
-        await assertGitHubOrigin(identifier);
         await assertSafeGitConfiguration(identifier, signal);
+        await assertGitHubOrigin(identifier);
         await git(identifier, ["fetch", "--prune", "--no-tags", "--recurse-submodules=no", "origin", "+refs/heads/*:refs/remotes/origin/*"], { githubAuth: true, timeoutMs: 120_000, signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, fetched: true };
       });
