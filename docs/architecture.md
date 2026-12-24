@@ -29,7 +29,7 @@ flowchart LR
 - **Termix host adapter:** plugin lifecycle, actor context, RBAC, route registration, and Operations registration.
 - **Configuration adapter:** reads only the declared `GITHUB_TOKEN` environment variable and reports safe readiness metadata.
 - **Process adapter:** wraps `ctx.process.run`, restricts executables to `git` and `gh`, constructs fixed argument vectors, bounds output and duration, and propagates operation cancellation.
-- **GitHub CLI adapter:** `gh api user` for identity/authentication, `gh repo list` for repository discovery, and the fixed `gh auth git-credential` helper for Git HTTPS authentication.
+- **GitHub CLI adapter:** `gh api user` for identity/authentication, `gh api user/repos` for repository discovery, and the fixed `gh auth git-credential` helper for Git HTTPS authentication.
 - **Git adapter:** fixed methods for clone, status, diff, branches, log, checkout, fetch, fast-forward pull, selected-path commit, and push.
 - **Workspace service:** stores repositories under `ctx.files.dataDir()/repositories`, validates repository identifiers, resolves canonical paths, rejects symlinks and path escapes, and prevents duplicate concurrent clones.
 - **Operations adapter:** maps manifest-declared action IDs to typed service methods and passes the host's cancellation signal.
