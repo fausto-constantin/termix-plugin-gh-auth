@@ -269,6 +269,34 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("removes an incomplete clone destination after a failed clone", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-cleanup-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const destination = String(args[args.length - 1]);
+        await fs.mkdir(destination, { recursive: true });
+        await fs.writeFile(path.join(destination, "partial.txt"), "partial clone");
+        return createHandle("", "simulated clone failure", 1);
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await expect(service.cloneRepository("octocat/hello-world")).rejects.toMatchObject({ code: "process_failed" });
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await expect(fs.lstat(path.join(root, actorDir, "octocat__hello-world"))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("deletes only regular files inside the actor workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-delete-"));
     try {
