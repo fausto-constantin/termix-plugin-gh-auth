@@ -207,6 +207,37 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("rejects repository-local transport overrides before fetching", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-config-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        if (args.includes("config")) return createHandle("http.proxy\n");
+        if (args.includes("remote")) return createHandle("https://github.com/octocat/hello-world.git\n");
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+
+      await expect(service.fetchRepository("octocat/hello-world")).rejects.toMatchObject({ code: "repository_config_not_allowed" });
+      expect(processRun).not.toHaveBeenCalledWith("git", expect.arrayContaining(["fetch"]), expect.anything());
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects Git metadata that redirects the worktree outside the actor workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-redirect-"));
     const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-outside-"));
