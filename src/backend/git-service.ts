@@ -396,7 +396,9 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!item || typeof item !== "object") throw new GitServiceError("GitHub returned malformed repository metadata.", "invalid_response");
         const row = item as Record<string, unknown>;
         const repo = parseRepositoryIdentifier(row.nameWithOwner);
-        const url = typeof row.url === "string" && row.url.startsWith("https://github.com/") ? row.url : `https://github.com/${repo.identifier}`;
+        // Build links from the validated repository identity; never trust an
+        // API-provided URL as a navigation target.
+        const url = `https://github.com/${repo.identifier}`;
         return { nameWithOwner: repo.identifier, description: typeof row.description === "string" ? row.description.slice(0, 500) : null, isPrivate: row.isPrivate === true, url };
       });
     },
