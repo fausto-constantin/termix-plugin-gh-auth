@@ -22,7 +22,7 @@
 - Added plugin-owned workspace root validation and repository path containment.
 - Implemented per-user workspace directories keyed by a SHA-256 actor digest; reads require `gh-auth.use` and mutations require `gh-auth.manage`.
 
-Authored regression cases now cover active-process cancellation, timeout termination, and removal of partial clone destinations after failure; execution remains gated.\n\nRemaining: execute automated security tests when authorized, validate SDK behavior, and review any remaining Git config/filter edge cases.
+Authored regression cases now cover active-process cancellation, timeout termination, and removal of partial clone destinations after failure; execution remains gated.\n\nRemaining: execute automated security tests when authorized, validate SDK behavior, and review remaining Git config/filter edge cases, including URL rewrites, included config, credential settings, and canonical origin URL parsing.
 
 ## Milestone 2 — GitHub authentication and discovery
 
@@ -45,7 +45,7 @@ Remaining: verify token permissions and actual GitHub API/CLI behavior with a le
 - Assistant-capable atomic text-file writes and destructive-risk single-file deletion with path and symlink constraints.
 - Canonical path checks, symlink rejection, and per-repository mutation lock.
 
-Remaining: test path attacks, per-user isolation, actor propagation, clone cleanup, malformed repositories, hooks/filters, and output/timeout behavior.
+Remaining: test path attacks, per-user isolation, actor propagation, clone cleanup, malformed repositories, hooks/filters, URL rewrite/include/credential configuration rejection, and output/timeout behavior.
 
 ## Milestone 4 — Controlled Git mutations
 
