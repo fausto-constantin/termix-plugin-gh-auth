@@ -348,6 +348,32 @@
             "assistant": true
           },
           "timeoutMs": 120000
+        },
+        {
+          "id": "gh-auth.read-file",
+          "titleKey": "operations.readFile.title",
+          "descriptionKey": "operations.readFile.description",
+          "scope": "server",
+          "risk": "read",
+          "permission": "use",
+          "inputs": [
+            {
+              "key": "repository",
+              "type": "string",
+              "labelKey": "operations.repository.label",
+              "required": true,
+              "pattern": "^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$"
+            },
+            {
+              "key": "path",
+              "type": "string",
+              "labelKey": "operations.filePath.label",
+              "required": true
+            }
+          ],
+          "surfaces": {
+            "assistant": true
+          }
         }
       ]
     }
