@@ -56,7 +56,8 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - `gh-auth.manage` is required for clone, checkout, fetch, pull, commit, and push; it is assigned to administrators by default.
 - Routes enforce Termix RBAC. Operations declare their permission and risk.
 - Assistant availability declarations do not bypass Termix's policy. Unsigned plugin operations may remain disabled for assistant/MCP until an administrator allows them.
-- Each signed-in Termix actor receives a separate workspace directory derived from a SHA-256 digest of the actor ID. Anonymous/background calls without an actor are denied workspace access.\n- The deployment GitHub token remains shared across users and operations; it is not a per-user GitHub identity.
+- Each signed-in Termix actor receives a separate workspace directory derived from a SHA-256 digest of the actor ID. Anonymous/background calls without an actor are denied workspace access.
+- The deployment GitHub token remains shared across users and operations; it is not a per-user GitHub identity.
 
 ## Token permission policy
 
@@ -79,6 +80,7 @@ Use a fine-grained token scoped to the intended repositories. The required GitHu
 - [ ] Git credential helper remains constant and no token-bearing URL/config is written.
 - [ ] Workspace traversal and symlink escape tests pass.
 - [ ] Per-user workspace isolation and actor propagation are verified in Termix runtime tests.
+- [ ] Actor IDs are never exposed in workspace paths, API output, or logs.
 - [ ] Mutation permissions and host approval behavior are verified.
 - [ ] GitHub remote allowlist is enforced.
 - [ ] Hooks, external diff, textconv, filters, and submodule behavior are reviewed.
