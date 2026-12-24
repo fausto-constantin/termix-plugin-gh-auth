@@ -92,6 +92,35 @@ describe("GitHub process credential handling", () => {
     expect(results.filter((result) => result.authenticated)).toHaveLength(4);
   });
 
+  it("kills an active child process and reports cancellation when the operation signal aborts", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    let finish!: (value: { code: number | null; signal: string | null }) => void;
+    const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => { finish = resolve; });
+    const kill = vi.fn();
+    const handle: PluginProcessHandle = {
+      pid: 456,
+      onStdout: () => {},
+      onStderr: () => {},
+      exited,
+      kill,
+    };
+    const processRun = vi.fn(async () => handle);
+    const mock = createMockCtx({
+      pluginId: manifest.id,
+      manifest,
+      capabilities: manifest.capabilities,
+      process: { run: processRun },
+    });
+    const controller = new AbortController();
+    const pending = createGitService(mock.ctx).authStatus(controller.signal);
+    await Promise.resolve();
+    await Promise.resolve();
+    controller.abort();
+    expect(kill).toHaveBeenCalledWith("SIGTERM");
+    finish({ code: null, signal: "SIGTERM" });
+    await expect(pending).rejects.toMatchObject({ code: "cancelled" });
+  });
+
   it("rejects child process output beyond the configured byte limit", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const processRun = vi.fn(async () => createHandle("x".repeat(300 * 1024)));
