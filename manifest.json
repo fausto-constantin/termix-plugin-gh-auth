@@ -406,7 +406,12 @@
             }
           ],
           "surfaces": {
-            "assistant": true
+            "assistant": true,
+            "mcp": false,
+            "palette": false,
+            "automations": false,
+            "mobile": false,
+            "cli": false
           }
         }
       ]
