@@ -1,68 +1,70 @@
 # Termix GitHub Auth
 
-A Termix plugin project for giving Termix users and AI-assisted workflows a safe, auditable way to work with Git repositories authenticated through GitHub.
+A Termix plugin that connects GitHub authentication, Git repository workflows, and the Termix AI assistant through typed, permission-gated Operations.
 
-> **Project status:** product and engineering specification in progress. The repository currently originates from the Termix Plugin Template. The capabilities described below are the target product scope, not a claim that they are already implemented.
+<badge>Early implementation — 0.1.0</badge>
 
-## What we're building
+## Current implementation
 
-Termix GitHub Auth is intended to bridge Termix's plugin Operations system with Git and GitHub CLI (`git` and `gh`). It will let authorized users and the Termix AI assistant perform explicitly defined repository workflows without exposing a general-purpose shell.
+The repository now contains an initial implementation of:
 
-The initial deployment model targets repositories stored in the Termix server's plugin-managed workspace. GitHub credentials are supplied to the Termix container as a secret environment variable:
+- GitHub authentication readiness using the deployment-provided `GITHUB_TOKEN`.
+- GitHub repository discovery through GitHub CLI (`gh`).
+- A plugin-managed local repository workspace.
+- GitHub HTTPS clone using GitHub CLI's credential helper.
+- Git status, diff summary, branch list, and recent commit history.
+- Controlled branch checkout, fetch, fast-forward pull, explicit-path commit, and push Operations.
+- Termix Operations declarations and handlers, including assistant-facing surface declarations.
+- User-facing dashboard, repository discovery, and clone workflow.
+- An additive Docker image extension that installs Git and GitHub CLI.
 
-- `GITHUB_TOKEN` is the operator-configured secret.
-- The plugin backend validates that the credential is available without returning it to the UI or logs.
-- Child processes receive the credential explicitly as `GH_TOKEN` (and, only where needed, `GITHUB_TOKEN`).
-- GitHub HTTPS authentication is delegated to GitHub CLI's Git credential helper; tokens must never be embedded in remote URLs or persisted in Git config.
+**Not yet production-verified:** the implementation has not had tests, typechecks, builds, plugin validation, Docker builds, or runtime integration checks executed. See [testing](docs/testing.md).
 
-## Planned capabilities
+## Security and permissions
 
-- Report GitHub authentication readiness without revealing credentials.
-- Discover and inspect accessible GitHub repositories.
-- Clone approved GitHub repositories into a managed workspace.
-- Inspect repository status, diffs, branches, and recent history.
-- Perform explicitly authorized branch, fetch/pull, commit, and push workflows.
-- Expose typed, bounded operations to Termix surfaces, including the AI assistant where enabled by the host.
-- Provide a focused plugin UI for connection status and repository activity.
+- `GITHUB_TOKEN` is declared as a secret manifest environment variable. It is optional at activation so the plugin can show a clear not-configured state.
+- The token is passed only to child processes that require GitHub access; it is never sent to the frontend.
+- Git and GitHub CLI are invoked through Termix's `ctx.process` API with fixed executable names and argument arrays.
+- The plugin does not expose a generic shell or arbitrary Git argument operation.
+- Repository paths are derived from validated `owner/name` identifiers and constrained beneath the plugin data directory.
+- Read operations require `gh-auth.use`. Clone and other mutations require the administrator-level `gh-auth.manage` permission and are declared as change-risk Operations.
+- The workspace is currently shared among users granted the relevant plugin permissions. A per-user repository isolation model is not implemented.
+- GitHub CLI credential-helper integration uses a fixed helper command passed to Git; no user-provided command is accepted.
 
-The initial release will not expose arbitrary shell execution, arbitrary Git arguments, force-push, hard reset, or unrestricted filesystem access. Remote SSH-host execution is outside the first milestone.
+Termix Operations may expose assistant actions only when the host and administrator policy permit them. The plugin's declarations do not bypass host approval or permission policy.
+
+## Deployment
+
+The stock Termix runtime does not include Git and GitHub CLI in its documented package set. Build the additive image:
+
+```bash
+docker build \
+  -f docker/termix-gh-auth.Dockerfile \
+  --build-arg TERMIX_BASE_IMAGE=ghcr.io/termix-ssh/termix:latest \
+  -t termix-gh-auth:local .
+```
+
+Then use the Compose override in [docker/compose.override.example.yml](docker/compose.override.example.yml) with the official Termix Compose deployment and set `GITHUB_TOKEN` in your deployment secret manager. Do not put the token in source control or Docker build arguments.
+
+See [deployment guide](docs/deployment.md) for the full setup and verification gates.
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
-| [Product requirements](docs/PRD.md) | Goals, users, scope, requirements, acceptance criteria |
-| [Spec Kit specification](specs/001-github-git-assistant/spec.md) | User stories and verifiable functional requirements |
-| [Implementation plan](specs/001-github-git-assistant/plan.md) | Technical design and implementation sequencing |
-| [Task breakdown](specs/001-github-git-assistant/tasks.md) | Engineering work items and completion gates |
-| [Architecture](docs/architecture.md) | Components, trust boundaries, and data flow |
-| [Engineering guide](docs/engineering-guide.md) | Repository conventions and implementation rules |
-| [Security model](docs/security.md) | Secrets, process execution, filesystem and authorization controls |
-| [Deployment guide](docs/deployment.md) | Runtime image prerequisites and secret injection |
-| [Test strategy](docs/testing.md) | Required coverage and verification gates |
-| [Roadmap](docs/roadmap.md) | Milestones and release readiness |
-| [Architecture decisions](docs/decisions/README.md) | Recorded design decisions |
-
-## Deployment prerequisites (planned)
-
-The Termix runtime image does not necessarily include Git and GitHub CLI. The deployment guide will therefore provide an additive custom-image approach that extends the official Termix image with `git` and `gh`, without forking or replacing Termix itself. The deployment must preserve the upstream entrypoint, runtime user, and persistent data volume.
-
-Example environment injection:
-
-```yaml
-services:
-  termix:
-    environment:
-      GITHUB_TOKEN: ${GITHUB_TOKEN:?Set GITHUB_TOKEN in the deployment environment}
-```
-
-This snippet only injects the secret. It does not install the required binaries or configure the plugin by itself. See [Engineering guide](docs/engineering-guide.md) and [Security model](docs/security.md) before deployment.
+| [PRD](docs/PRD.md) | Product requirements and acceptance criteria |
+| [Spec Kit](specs/001-github-git-assistant/) | Feature specification, plan, and task breakdown |
+| [Architecture](docs/architecture.md) | Runtime components and trust boundaries |
+| [Engineering guide](docs/engineering-guide.md) | Code organization and implementation rules |
+| [Security model](docs/security.md) | Secret, process, filesystem, and authorization controls |
+| [Testing strategy](docs/testing.md) | Required unit, integration, and security coverage |
+| [Deployment guide](docs/deployment.md) | Docker image extension and secret injection |
+| [Roadmap](docs/roadmap.md) | Milestones and release gates |
+| [Decision records](docs/decisions/README.md) | Architecture decisions |
 
 ## Development
 
-This repository follows the Termix Plugin SDK conventions. Read [AGENTS.md](AGENTS.md) and the SDK's `PLUGIN-GUIDE.md` before changing plugin code.
-
-The starter-kit scripts include:
+The repository follows the Termix Plugin SDK conventions. Read [AGENTS.md](AGENTS.md) and the installed SDK's `PLUGIN-GUIDE.md` before changing code.
 
 ```bash
 npm install
@@ -71,17 +73,17 @@ npm test
 npm run typecheck
 npm run validate
 npm run format:check
+npm run pack
 ```
 
-**Verification policy for this workstream:** implementation and documentation can progress independently, but test/build/typecheck/lint/runtime/Docker validation are not to be run until the project owner explicitly authorizes the verification phase. Do not interpret the commands above as evidence that they have passed.
+These are required checks, not claims that they have passed. The project owner must explicitly authorize the verification phase before running tests, builds, typechecks, lint/format checks, Docker validation, or runtime debugging. CI/CD and deployments also require explicit approval.
 
 ## Compatibility principles
 
-- Extend Termix through its public plugin SDK and declared capabilities.
-- Keep upstream Termix unmodified and updateable.
-- Use typed adapters around Git and GitHub CLI rather than introducing a custom Git implementation.
-- Keep the plugin's public operations narrow, typed, and permission-gated.
-- Treat every external process and repository path as an explicit security boundary.
+- Extend Termix through its public plugin SDK; do not fork or patch Termix core.
+- Preserve the official Termix entrypoint, data volume, and runtime user model.
+- Use adapters around system Git and GitHub CLI rather than reimplementing Git.
+- Keep operations typed, bounded, auditable, and permission-gated.
 
 ## License
 
