@@ -23,7 +23,7 @@ The repository now contains an initial implementation of:
 ## Security and permissions
 
 - `GITHUB_TOKEN` is declared as a secret manifest environment variable. It is optional at activation so the plugin can show a clear not-configured state.
-- The token is passed only to child processes that require GitHub access; it is never sent to the frontend.
+- The token is passed only to child processes that require GitHub access and is never sent to the frontend. **Termix plugins run in-process, not in an OS sandbox:** any other trusted plugin code in the same Termix instance may also read process.env. Use only trusted plugins in that instance or isolate this credential in a dedicated Termix deployment.
 - Git and GitHub CLI are invoked through Termix's `ctx.process` API with fixed executable names and argument arrays.
 - The plugin does not expose a generic shell or arbitrary Git argument operation.
 - Repository paths are derived from validated `owner/name` identifiers and constrained beneath the plugin data directory.
