@@ -72,7 +72,7 @@ Uses only operations explicitly exposed by the plugin and enabled by Termix poli
 | FR-004 | Pass credentials explicitly to subprocesses as `GH_TOKEN` and compatible `GITHUB_TOKEN` where required. | P0 |
 | FR-005 | Store managed repositories beneath a plugin-owned data directory. | P0 |
 | FR-006 | Reject paths that escape the managed workspace, including symlink-based escapes. | P0 |
-| FR-007 | Provide typed read operations for authentication, repository discovery, status, diff, branches, and history. | P0 |
+| FR-007 | Provide typed read operations for authentication, repository discovery, status, bounded diffs, committed text-file contents, branches, and history. | P0 |
 | FR-008 | Provide an approved clone workflow restricted to supported GitHub remotes. | P0 |
 | FR-009 | Provide separately permissioned mutation operations for checkout, fetch/pull, commit, and push. | P1 |
 | FR-010 | Expose declared operations to Termix surfaces, including AI assistant when supported/enabled by host policy. | P0 |
