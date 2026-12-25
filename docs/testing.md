@@ -126,3 +126,6 @@ The unsafe Git-configuration fixture also covers repository-defined external dif
 
 
 A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
+
+
+The process environment regression assertion also verifies that Git system/global config files and environment-based config injection are neutralized, system attributes are disabled, and optional index locks are suppressed for child processes.
