@@ -85,3 +85,5 @@ Clone workflow reserves the final repository directory with `mkdir` before invok
 For explicit-path commits, validate every path and reject duplicates, then invoke `git commit --only` with literal pathspecs. Do not run a preceding `git add`: it mutates the shared index before commit and can leave selected paths staged when commit fails. This keeps unrelated staged changes out of the commit and avoids a separate index mutation.
 
 After clone completes, recheck the reserved destination identity and call the repository metadata validator before returning success. This makes clone completion enforce the same worktree/common-directory and object-alternate constraints as later operations.
+
+Route error translation treats `workspace_changed` as an HTTP 409 conflict so callers can safely retry after refreshing repository state; invalid branch input maps to HTTP 400. Keep direct-service and Operation error categories aligned with the route mapping.
