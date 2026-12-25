@@ -29,3 +29,8 @@
 ### Verification
 
 - Tests, build, typecheck, plugin validation, Docker build, and runtime checks have not been run.
+
+
+### Security regression coverage
+
+- Added deterministic regression cases for target-file replacement during repository file reads, writes, and deletes. The tests assert safe rejection and preservation of both file entries; they have not been executed.
