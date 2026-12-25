@@ -377,6 +377,68 @@ describe("working-tree file operations", () => {
     }
   });
 
+  it.each(["read", "write", "delete"] as const)("rejects a parent-directory replacement during %s", async (operation) => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-parent-race-"));
+    let lstatSpy: ReturnType<typeof vi.spyOn> | undefined;
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const cwdIndex = args.indexOf("-C");
+        const cwd = String(args[cwdIndex + 1]);
+        return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const repositoryPath = path.join(root, actorDir, "octocat__hello-world");
+      await fs.mkdir(path.join(repositoryPath, ".git"), { recursive: true });
+      const parent = path.join(repositoryPath, "src");
+      const displacedParent = path.join(repositoryPath, "src.original");
+      await fs.mkdir(parent);
+      const target = path.join(parent, "race.txt");
+      await fs.writeFile(target, "original");
+      const originalLstat = fs.lstat.bind(fs);
+      let parentChecks = 0;
+      let replaced = false;
+      lstatSpy = vi.spyOn(fs, "lstat").mockImplementation(async (filePath) => {
+        const stat = await originalLstat(filePath);
+        if (!replaced && path.resolve(String(filePath)) === parent && ++parentChecks === 2) {
+          replaced = true;
+          await fs.rename(parent, displacedParent);
+          await fs.mkdir(parent);
+          await fs.writeFile(target, "replacement");
+        }
+        return stat;
+      });
+
+      if (operation === "read") {
+        await expect(service.readFile("octocat/hello-world", "src/race.txt")).rejects.toMatchObject({ code: "workspace_changed" });
+      } else if (operation === "write") {
+        await expect(service.writeFile("octocat/hello-world", "src/race.txt", "assistant update")).rejects.toMatchObject({ code: "workspace_changed" });
+      } else {
+        await expect(service.deleteFile("octocat/hello-world", "src/race.txt")).rejects.toMatchObject({ code: "workspace_changed" });
+      }
+
+      expect(replaced).toBe(true);
+      lstatSpy.mockRestore();
+      lstatSpy = undefined;
+      await expect(fs.readFile(target, "utf8")).resolves.toBe("replacement");
+      await expect(fs.readFile(path.join(displacedParent, "race.txt"), "utf8")).resolves.toBe("original");
+    } finally {
+      lstatSpy?.mockRestore();
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+
 });
 
 describe("per-user repository workspace isolation", () => {
