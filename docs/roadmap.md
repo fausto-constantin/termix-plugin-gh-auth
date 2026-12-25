@@ -117,3 +117,5 @@ Clone destination handling now reserves the final empty directory before invokin
 Explicit-path commit handling was tightened to avoid a preliminary `git add`: the adapter now relies on `git commit --only` with validated literal pathspecs, rejects duplicate paths, and avoids staging changes in the shared index before commit. Regression cases are authored; CLI semantics and behavior remain pending authorized verification.
 
 Clone completion now validates the resulting Git metadata (worktree root, Git directory/common directory, and external object alternates) before returning success. A corresponding service regression case is authored; verification remains gated.
+
+All nine mutating Operation handlers now explicitly short-circuit dry-run execution after input validation and return `changed: false` without calling the Git service. This supplements manifest-level dry-run descriptions; regression coverage is authored and remains unexecuted.
