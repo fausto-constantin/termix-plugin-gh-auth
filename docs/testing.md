@@ -1,6 +1,6 @@
 # Test and Verification Strategy
 
-- Process cancellation and timeout behavior: abort signals should terminate active child processes; timeouts should kill the process and surface a stable timeout category.
+- Process cancellation and timeout behavior: abort signals should send SIGTERM and escalate to SIGKILL after a two-second grace period if the child ignores termination; timeouts should kill the process and surface a stable timeout category.
 - Failed clone cleanup: partial destination contents must be removed when Git clone exits unsuccessfully.
 
 ## Policy
