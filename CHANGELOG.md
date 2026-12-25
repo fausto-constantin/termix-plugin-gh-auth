@@ -52,3 +52,5 @@
 - Map filesystem/repository state-change conflicts to HTTP 409 and invalid branch input to HTTP 400 instead of generic upstream failure responses.
 
 - Added handler-level dry-run guards for all nine mutating Operations. Dry-run execution validates inputs, reports `changed: false`, and never calls the Git service; regression coverage authored but not executed.
+
+- Reject symlinked Git metadata directories and files that could redirect repository reads or writes outside the managed clone; added authored regression cases (not executed).
