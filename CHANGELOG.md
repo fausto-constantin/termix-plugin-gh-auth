@@ -44,3 +44,5 @@
 
 
 - Hardened clone destination reservation and failure cleanup so pre-existing repository paths are preserved and cleanup is limited to the directory identity reserved by the clone attempt.
+
+- Hardened explicit-path commits to use `git commit --only` without a preliminary `git add`, preventing an unnecessary shared-index mutation and preserving unrelated staged paths; duplicate paths are rejected before Git execution. Regression coverage authored, not executed.
