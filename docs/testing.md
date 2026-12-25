@@ -145,3 +145,8 @@ Clone success coverage now verifies that the resulting repository metadata is va
 A handler-level regression test invokes all nine mutating Operation handlers with `context.dryRun=true` and asserts `changed: false`. The handlers must validate inputs and avoid Git service calls; this is source-authored coverage and has not been executed.
 
 Repository metadata security tests now include symlinked object-store and refs directories plus config, HEAD, and index files. Each must fail closed with `workspace_violation` before any Git subprocess starts. These cases remain unexecuted.
+
+
+### Nested Git metadata confinement
+
+The service suite includes nested symlink cases under `.git/refs/heads`, `.git/objects`, and `.git/logs/refs/heads`. Each must fail with `workspace_violation` before any Git subprocess is invoked. Add boundary cases for the 100,000-entry and 16-level traversal caps when the metadata scanner changes. These tests are authored but have not been executed.
