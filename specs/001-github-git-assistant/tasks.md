@@ -39,7 +39,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T035 Implement commit with controlled identity and validated message.
 - [x] T036 Implement push to an approved remote without force options.
 - [x] T037 Add per-repository mutation locks and operation conflict handling.
-- [x] T038 Author Git adapter regression coverage for failure, cancellation, timeout, clone cleanup, malformed input, and path attacks (execution remains gated).
+- [x] T038 Author Git adapter regression coverage for failure, cancellation, timeout, clone cleanup, malformed input, path attacks, and non-recursive Git configuration inspection (execution remains gated).
 
 - [x] T039 Implement bounded working-tree text-file reads for assistant context with repository-relative path and symlink validation.
 - [x] T046 Implement atomic, 1 MiB-bounded text-file writes for the assistant with per-user workspace containment and change-risk authorization.
