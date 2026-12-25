@@ -119,3 +119,5 @@ Explicit-path commit handling was tightened to avoid a preliminary `git add`: th
 Clone completion now validates the resulting Git metadata (worktree root, Git directory/common directory, and external object alternates) before returning success. A corresponding service regression case is authored; verification remains gated.
 
 All nine mutating Operation handlers now explicitly short-circuit dry-run execution after input validation and return `changed: false` without calling the Git service. This supplements manifest-level dry-run descriptions; regression coverage is authored and remains unexecuted.
+
+Repository metadata validation now rejects symlinked object/ref/log directories and config, HEAD, index, and packed-ref files before invoking Git. Authored regression coverage covers representative metadata links; verification remains gated.
