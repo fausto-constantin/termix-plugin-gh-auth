@@ -110,3 +110,6 @@ A static review of the new race cases found and corrected an error-normalization
 
 
 The shared child-process environment now explicitly neutralizes system/global Git config and environment-injected config entries, disables system attributes, and suppresses optional index locks. Regression assertions cover the resulting environment; execution remains pending authorization.
+
+
+Clone destination handling now reserves the final empty directory before invoking Git and scopes failure cleanup to the reserved directory's device/inode identity. A regression case protects pre-existing destination contents and confirms Git is not invoked on collision; verification remains gated.
