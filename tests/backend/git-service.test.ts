@@ -183,6 +183,42 @@ describe("GitHub process credential handling", () => {
     await expect(pending).rejects.toMatchObject({ code: "cancelled" });
   });
 
+  it("escalates cancellation to SIGKILL when a child ignores SIGTERM", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    vi.useFakeTimers();
+    try {
+      let finish!: (value: { code: number | null; signal: string | null }) => void;
+      const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => { finish = resolve; });
+      const kill = vi.fn();
+      const handle: PluginProcessHandle = {
+        pid: 457,
+        onStdout: () => {},
+        onStderr: () => {},
+        exited,
+        kill,
+      };
+      const processRun = vi.fn(async () => handle);
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        process: { run: processRun },
+      });
+      const controller = new AbortController();
+      const pending = createGitService(mock.ctx).authStatus(controller.signal);
+      await Promise.resolve();
+      await Promise.resolve();
+      controller.abort();
+      expect(kill).toHaveBeenNthCalledWith(1, "SIGTERM");
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(kill).toHaveBeenNthCalledWith(2, "SIGKILL");
+      finish({ code: null, signal: "SIGKILL" });
+      await expect(pending).rejects.toMatchObject({ code: "cancelled" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("kills a child process at the operation timeout and reports a timeout", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     vi.useFakeTimers();
