@@ -91,3 +91,8 @@ Route error translation treats `workspace_changed` as an HTTP 409 conflict so ca
 Every mutating Operation handler must explicitly honor `context.dryRun`. Validate the same inputs as the real path, return a descriptive outcome with `changed: false`, and do not call the Git service. Keep this guard even when the manifest declares `dryRun: "describe"`; the handler-level check prevents accidental mutation if the host invokes `run` in dry-run mode.
 
 Before invoking Git against a managed clone, inspect the top-level Git metadata entries with `lstat`. Reject symlinks and unexpected entry types for object/ref/log directories and config, HEAD, index, and packed-ref files. Preserve optional metadata entries as optional, but if present they must be real directories or regular files as appropriate.
+
+
+### Git metadata tree inspection
+
+The repository identity check performs a bounded recursive `lstat` audit of `.git/objects`, `.git/refs`, and `.git/logs` before Git subprocesses run. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 levels. Keep the bound documented and test representative nested refs, object-store, and reflog paths whenever this code changes. This check does not eliminate same-UID races.
