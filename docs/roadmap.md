@@ -107,3 +107,6 @@ Tests, typecheck, plugin validation, build, format checks, Docker build, runtime
 
 
 A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
+
+
+The shared child-process environment now explicitly neutralizes system/global Git config and environment-injected config entries, disables system attributes, and suppresses optional index locks. Regression assertions cover the resulting environment; execution remains pending authorization.
