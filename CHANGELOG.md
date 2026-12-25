@@ -41,3 +41,6 @@
 
 
 - Hardened the Git subprocess environment against inherited system/global and environment-injected Git configuration, system attributes, and optional index-lock behavior.
+
+
+- Hardened clone destination reservation and failure cleanup so pre-existing repository paths are preserved and cleanup is limited to the directory identity reserved by the clone attempt.
