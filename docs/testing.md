@@ -119,7 +119,7 @@ Never infer test pass rate from implementation completeness.
 
 ### Filesystem replacement regression coverage
 
-The authored service suite includes deterministic target-file swap cases for read, write, and delete. Each case replaces the inspected file between the initial metadata check and the operation's identity revalidation, then asserts the operation fails with `workspace_changed` and leaves both the replacement and displaced original intact. These cases are source-authored only; execute them during the authorized verification phase. Parent-directory replacement remains a separate follow-up because portable path-based Node APIs cannot provide a race-free directory-handle-relative operation on every supported runtime.
+The authored service suite includes deterministic target-file and parent-directory swap cases for read, write, and delete. Each case replaces the inspected entry at a controlled metadata-check boundary, then asserts the operation fails with `workspace_changed` and leaves both the replacement and displaced original intact. These cases are source-authored only; execute them during the authorized verification phase. Portable path-based Node APIs still cannot provide a race-free directory-handle-relative operation on every supported runtime, so the residual host-level TOCTOU caveat remains.
 
 
 The unsafe Git-configuration fixture also covers repository-defined external diff commands and text converters, custom merge drivers, Git proxy overrides, and external excludes-file paths. These are rejected by the same pre-operation configuration audit. This regression coverage is authored but unexecuted.
