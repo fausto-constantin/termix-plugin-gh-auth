@@ -963,8 +963,8 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
-  it.each(["refs/heads/linked", "objects/aa/linked", "logs/refs/heads/linked"])(
-    "rejects nested Git metadata symlink %s before invoking Git",
+  it.each(["refs/heads/linked", "objects/aa/linked", "logs/refs/heads/linked", "info/exclude", "shallow", "hooks/pre-commit"])(
+    "rejects Git metadata symlink %s before invoking Git",
     async (relativeEntry) => {
       const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-nested-metadata-"));
       const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-nested-outside-"));
