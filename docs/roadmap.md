@@ -104,3 +104,6 @@ Tests, typecheck, plugin validation, build, format checks, Docker build, runtime
 
 
 - Extended the Git configuration audit to block repository-local helper commands and external excludes-file/proxy overrides. The regression fixture covers the added keys; execution remains pending owner authorization.
+
+
+A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
