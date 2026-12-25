@@ -46,7 +46,7 @@ As a developer or assistant, I want to inspect status, diff, branches, and recen
 **Acceptance scenarios**
 - Repository identifier resolves only to a repository beneath the managed workspace.
 - Read operations do not modify repository state.
-- File reads are restricted to validated repository-relative working-tree paths, reject Git metadata paths and symlinks, and are capped at 1 MiB. File writes accept text only, reject traversal and symlinks, are capped at 1 MiB, and atomically replace the target.
+- File reads are restricted to validated repository-relative working-tree paths, reject Git metadata paths and symlinks, and are capped at 1 MiB. File writes accept text only, reject traversal and symlinks, are capped at 1 MiB, and atomically replace the target while stripping executable permission bits and preserving only ordinary read/write permissions.
 - Diff and log output have explicit size and count limits.
 - Sensitive remote URL credentials are redacted before output.
 
