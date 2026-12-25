@@ -37,6 +37,7 @@ As an authorized user, I want to clone a selected GitHub repository into the plu
 - Destination is derived from validated owner/repository identifiers or safely resolved beneath the workspace.
 - Existing destinations are not overwritten.
 - Clone is time-bounded, output-bounded, and serialized against conflicting operations.
+- The final empty destination is reserved before Git starts. Failure cleanup removes it only if its device/inode identity still matches the reservation; pre-existing and replacement paths are preserved.
 - Token is not inserted into the clone URL.
 
 ### US-004 — Inspect repository state (P0)
