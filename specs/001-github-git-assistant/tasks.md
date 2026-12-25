@@ -92,3 +92,4 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T080 Use `git commit --only` with validated literal pathspecs, reject duplicate paths, and avoid a preliminary `git add` against the shared index; author regression coverage (execution remains gated).
 - [x] T081 Validate the cloned repository's Git metadata and object-store confinement before reporting clone success; author regression coverage (execution remains gated).
 - [x] T082 Add handler-level non-mutating dry-run guards to all nine mutating Operations and author regression coverage (execution remains gated).
+- [x] T083 Reject symlinked or wrong-type Git metadata entries before invoking Git and author regression coverage (execution remains gated).
