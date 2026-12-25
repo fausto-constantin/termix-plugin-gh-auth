@@ -140,4 +140,9 @@ The initial product is acceptable for production testing only when all P0 requir
 
 ## 13. Release boundary
 
-The first release is a safe GitHub-authenticated local workspace integration. Remote-host execution, destructive Git actions, and broad agent shell access are explicitly excluded.
+The first release is a GitHub-authenticated local workspace integration with bounded text-file read/write and explicitly scoped single-file deletion Operations. Repository-wide deletion, destructive Git history operations, remote-host execution, and broad agent shell access are excluded.
+
+
+### Filesystem mutation boundary
+
+Assistant file operations are restricted to validated repository-relative UTF-8 text files up to 1 MiB. Reads reject symlinks and non-regular files; writes use same-directory atomic replacement; deletion is limited to one regular file and is a destructive-risk Termix Operation. All three revalidate target and parent device/inode identity at operation boundaries. This reduces, but does not eliminate, host-level TOCTOU risk; trusted-process access to the Termix data directory remains part of the deployment security boundary.
