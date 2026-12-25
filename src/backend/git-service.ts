@@ -735,9 +735,16 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!Array.isArray(paths) || paths.length < 1 || paths.length > 100) {
           throw new GitServiceError("Select between 1 and 100 repository-relative paths to commit.", "invalid_input");
         }
+        const safePaths = paths.map((entry) => validateRepositoryRelativePath(entry));
+        if (new Set(safePaths).size !== safePaths.length) {
+          throw new GitServiceError("Commit paths must be unique.", "invalid_input");
+        }
+        if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
         await assertSafeGitConfiguration(identifier, signal);
-        const pathspecs = paths.map((entry) => ":(literal)" + validateRepositoryRelativePath(entry));
-        await git(identifier, ["add", "--", ...pathspecs], { signal });
+        const pathspecs = safePaths.map((entry) => ":(literal)" + entry);
+        // commit --only commits selected working-tree paths while preserving
+        // unrelated staged changes. A preceding git add would mutate the
+        // shared index before commit and leave partial staging if it failed.
         await git(identifier, ["-c", "user.name=Termix GitHub Auth", "-c", "user.email=termix-git-auth@users.noreply.github.com", "commit", "--only", "--no-gpg-sign", "-m", message.trim(), "--", ...pathspecs], { signal });
         const hash = await git(identifier, ["rev-parse", "--short", "HEAD"], { signal });
         return { repository: parseRepositoryIdentifier(identifier).identifier, commit: hash.stdout.trim() };
