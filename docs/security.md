@@ -94,3 +94,6 @@ Security review and owner-authorized verification are mandatory before productio
 
 
 Git configuration review also blocks repository-local external diff/text-conversion commands, custom merge drivers, Git proxy overrides, and external excludes-file paths. This prevents supported Git inspection or future mutation paths from invoking repository-configured helper executables or reading an untrusted external excludes file. The service regression fixture includes these keys and expects rejection before transport or mutation commands.
+
+
+Filesystem replacement regression cases now cover both target-file and parent-directory swaps during reads, writes, and deletes. Each scenario replaces the inspected entry at a controlled `lstat` boundary, expects `workspace_changed`, and verifies that the original entry and replacement remain intact. These tests are authored but have not been executed.
