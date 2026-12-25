@@ -77,7 +77,7 @@ Termix loads plugin backend code in-process. There is no plugin OS sandbox: capa
 - Never pass user input as an executable name or raw argv list.
 - Never invoke a shell directly.
 - GitHub CLI's credential helper is a fixed, trusted helper string interpreted by Git's credential-helper mechanism. No caller-supplied helper or shell text is accepted.
-- Disable system/global Git config, hooks, askpass, and pagers; reject repository-local external filters, transport overrides, and worktree redirection.
+- Disable system/global Git config, hooks, askpass, and pagers; reject repository-local external filters, credential helpers, URL rewrites, transport/proxy overrides, external diff/text-conversion commands, custom merge drivers, external excludes-file paths, and worktree redirection.
 - Apply timeouts, output limits, and AbortSignal cancellation.
 - Redact the configured token and authorization headers from returned process output.
 
@@ -100,3 +100,6 @@ The official image is `ghcr.io/termix-ssh/termix:latest`. Its runtime is based o
 ## 11. Future extension points
 
 GitHub pull-request/issue workflows, GitHub Enterprise, multi-account credentials, remote SSH-host execution, repository templates, and code-review automation require separate product requirements and threat-model review.
+
+
+Repository file operations revalidate device/inode identity for both the target and its parent directory around reads, atomic replacements, and deletion. Deterministic regression cases cover target-file and parent-directory replacement for all three operations. This narrows path-swap windows but is not a race-free OS sandbox; the Termix data directory must remain writable only by trusted processes.
