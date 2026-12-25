@@ -363,6 +363,12 @@ export function createGitService(ctx: PluginContext): GitService {
         if (stat.isSymbolicLink()) {
           throw new GitServiceError("Git metadata symlinks are not supported.", "workspace_violation");
         }
+        // Git may append reflogs and update other metadata files in place.
+        // A hard link would let those writes affect an inode outside the
+        // managed workspace even though the path itself contains no symlink.
+        if (stat.isFile() && stat.nlink > 1) {
+          throw new GitServiceError("Git metadata hard links are not supported.", "workspace_violation");
+        }
         if (stat.isDirectory()) {
           await inspectMetadataTree(entryPath, depth + 1);
         } else if (!stat.isFile()) {
