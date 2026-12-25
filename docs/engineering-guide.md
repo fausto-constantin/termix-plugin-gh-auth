@@ -75,3 +75,6 @@ Do not run tests, builds, typechecks, lint/format, plugin validation, Docker val
 
 
 Git configuration review also blocks repository-local external diff/text-conversion commands, custom merge drivers, Git proxy overrides, and external excludes-file paths. This prevents supported Git inspection or future mutation paths from invoking repository-configured helper executables or reading an untrusted external excludes file. The service regression fixture includes these keys and expects rejection before transport or mutation commands.
+
+
+Git subprocesses explicitly disable system and global config files, environment-counted config injection, system attributes, and optional index locks. Keep these environment overrides in the shared process adapter so every Git invocation receives the same baseline; operation-specific `-c` settings remain additive.
