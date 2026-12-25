@@ -45,6 +45,13 @@ describe("GitHub process credential handling", () => {
         env: expect.objectContaining({
           GH_TOKEN: "ghp_test_secret_value",
           GITHUB_TOKEN: "ghp_test_secret_value",
+          GIT_CONFIG_NOSYSTEM: "1",
+          GIT_CONFIG_SYSTEM: "/dev/null",
+          GIT_CONFIG_GLOBAL: "/dev/null",
+          GIT_CONFIG_COUNT: "0",
+          GIT_CONFIG_PARAMETERS: "",
+          GIT_ATTR_NOSYSTEM: "1",
+          GIT_OPTIONAL_LOCKS: "0",
         }),
       }),
     );
