@@ -54,3 +54,6 @@
 - Added handler-level dry-run guards for all nine mutating Operations. Dry-run execution validates inputs, reports `changed: false`, and never calls the Git service; regression coverage authored but not executed.
 
 - Reject symlinked Git metadata directories and files that could redirect repository reads or writes outside the managed clone; added authored regression cases (not executed).
+
+
+- Extended Git metadata confinement to recursively reject nested symlinks and special entries in object, ref, and reflog trees, with bounded traversal (100,000 entries / 16 levels). Added nested-path regression cases; tests remain unexecuted.
