@@ -81,3 +81,5 @@ Git subprocesses explicitly disable system and global config files, environment-
 
 
 Clone workflow reserves the final repository directory with `mkdir` before invoking Git, then clones into that empty directory. Cleanup after failure must compare the destination's device/inode identity with the reservation and must never recursively remove a path that has since been replaced. Keep this identity check adjacent to the cleanup path.
+
+For explicit-path commits, validate every path and reject duplicates, then invoke `git commit --only` with literal pathspecs. Do not run a preceding `git add`: it mutates the shared index before commit and can leave selected paths staged when commit fails. This keeps unrelated staged changes out of the commit and avoids a separate index mutation.
