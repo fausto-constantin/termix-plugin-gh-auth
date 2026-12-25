@@ -78,3 +78,6 @@ Git configuration review also blocks repository-local external diff/text-convers
 
 
 Git subprocesses explicitly disable system and global config files, environment-counted config injection, system attributes, and optional index locks. Keep these environment overrides in the shared process adapter so every Git invocation receives the same baseline; operation-specific `-c` settings remain additive.
+
+
+Clone workflow reserves the final repository directory with `mkdir` before invoking Git, then clones into that empty directory. Cleanup after failure must compare the destination's device/inode identity with the reservation and must never recursively remove a path that has since been replaced. Keep this identity check adjacent to the cleanup path.
