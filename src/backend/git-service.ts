@@ -202,6 +202,7 @@ export function createGitService(ctx: PluginContext): GitService {
       timedOut = true;
       handle.kill("SIGKILL");
     }, Math.max(1, timeoutMs - 25));
+    let cancellationTimer: ReturnType<typeof setTimeout> | undefined;
     const append = (current: string, chunk: string): string => {
       const bytes = Buffer.from(chunk, "utf8");
       const remaining = Math.max(0, MAX_OUTPUT_BYTES - outputBytes);
@@ -213,7 +214,10 @@ export function createGitService(ctx: PluginContext): GitService {
       }
       return current + chunk;
     };
-    const abort = () => handle.kill("SIGTERM");
+    const abort = () => {
+      handle.kill("SIGTERM");
+      cancellationTimer = setTimeout(() => handle.kill("SIGKILL"), 2_000);
+    };
     if (options.signal?.aborted) abort();
     else options.signal?.addEventListener("abort", abort, { once: true });
     handle.onStdout((chunk) => { stdout = append(stdout, chunk); });
@@ -226,6 +230,7 @@ export function createGitService(ctx: PluginContext): GitService {
       throw new GitServiceError(safeOutput(error instanceof Error ? error.message : "Process could not start.", token), "process_failed");
     } finally {
       clearTimeout(timeoutTimer);
+      if (cancellationTimer) clearTimeout(cancellationTimer);
       options.signal?.removeEventListener("abort", abort);
     }
 
