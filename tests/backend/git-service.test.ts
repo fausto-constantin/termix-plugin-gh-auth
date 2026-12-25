@@ -525,6 +525,36 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("preserves a clone destination replaced while Git is running", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-replaced-"));
+    try {
+      let replacementPath = "";
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        const destination = String(args[args.length - 1]);
+        replacementPath = destination;
+        await fs.rename(destination, destination + ".reserved");
+        await fs.mkdir(destination);
+        await fs.writeFile(path.join(destination, "keep.txt"), "replacement data");
+        return createHandle("", "simulated clone failure", 1);
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await expect(service.cloneRepository("octocat/hello-world")).rejects.toMatchObject({ code: "process_failed" });
+      await expect(fs.readFile(path.join(replacementPath, "keep.txt"), "utf8")).resolves.toBe("replacement data");
+      await expect(fs.stat(replacementPath + ".reserved")).resolves.toMatchObject({ isDirectory: expect.any(Function) });
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("removes an incomplete clone destination after a failed clone", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-cleanup-"));
