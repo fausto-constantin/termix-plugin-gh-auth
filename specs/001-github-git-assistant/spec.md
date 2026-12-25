@@ -129,3 +129,8 @@ Git configuration review also blocks repository-local external diff/text-convers
 ### Git metadata tree confinement
 
 The adapter MUST reject nested symbolic links and non-regular entries beneath `.git/objects`, `.git/refs`, and `.git/logs` before invoking Git. Recursive inspection MUST fail closed beyond 100,000 entries or 16 directory levels. This is a defense-in-depth check, not a race-free OS sandbox.
+
+
+### Complete Git metadata tree confinement clarification
+
+The metadata symlink requirement applies to the entire .git directory, including info, hooks, shallow-state files, and nested object/ref/log data—not only selected metadata subdirectories. The scanner MUST reject symlinks and non-regular entries and MUST fail closed beyond 100,000 entries or 16 directory levels. This is defense in depth and not an OS-level sandbox.
