@@ -108,3 +108,8 @@ A clone is not reported as successful until the reserved destination identity is
 All nine mutating operation handlers also enforce a non-mutating `context.dryRun` path: they validate their inputs and return `changed: false` without invoking the Git service. This is defense in depth alongside the manifest `dryRun: "describe"` declarations; regression coverage exercises every mutating operation handler.
 
 Repository validation also rejects symlinked Git metadata entries, including the object store, refs/logs directories, config, HEAD, index, and packed refs. These paths can redirect Git reads or writes outside the managed repository even when the top-level `.git` directory itself is real. Regression cases cover representative directory and file metadata links; they are authored, not executed.
+
+
+### Nested Git metadata confinement
+
+Before invoking Git for a managed clone, the adapter recursively inspects the `.git/objects`, `.git/refs`, and `.git/logs` trees. Nested symbolic links and non-regular filesystem entries are rejected. Inspection is bounded to 100,000 entries and 16 directory levels; exceeding either bound fails closed with a workspace violation. This narrows metadata redirection paths but is not a race-free filesystem sandbox: the private workspace permissions and trusted-process deployment boundary remain required.
