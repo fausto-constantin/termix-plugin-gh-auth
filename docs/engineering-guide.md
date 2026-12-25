@@ -52,7 +52,7 @@ docker/
 ## Workspace and authorization
 
 - Use `ctx.files.dataDir()` and the declared `files:own` capability.
-- Resolve canonical paths and reject symlink roots and traversal.
+- Resolve canonical paths and reject symlink roots and traversal. For file operations, compare device/inode identities across inspection and open/replace/unlink boundaries; document the residual TOCTOU limitation and rely on the private actor workspace plus trusted-process deployment boundary.
 - Repository workspaces are isolated by signed-in Termix actor; the GitHub deployment token remains shared. Mutations require admin-only `gh-auth.manage`.
 - Routes enforce Termix RBAC; Operations enforce declared permission and risk.
 - Termix plugins run in-process and are not OS-sandboxed. process.env is shared with other backend plugins; a deployment environment secret is not isolated to this plugin. Treat all installed backend plugins as trusted code.
