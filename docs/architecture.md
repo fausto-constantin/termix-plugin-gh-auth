@@ -103,3 +103,5 @@ GitHub pull-request/issue workflows, GitHub Enterprise, multi-account credential
 
 
 Repository file operations revalidate device/inode identity for both the target and its parent directory around reads, atomic replacements, and deletion. Deterministic regression cases cover target-file and parent-directory replacement for all three operations. This narrows path-swap windows but is not a race-free OS sandbox; the Termix data directory must remain writable only by trusted processes.
+
+The Git workspace adapter treats the complete `.git` tree as untrusted metadata: it rejects symbolic links, non-regular entries, and multiply-linked regular files, with bounded recursive inspection. The policy is centralized in repository-path validation so each operation shares the same metadata boundary. Same-UID filesystem races remain outside this in-process adapter's ability to eliminate completely.
