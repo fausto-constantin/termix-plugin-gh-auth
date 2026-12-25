@@ -441,19 +441,38 @@ export function createGitService(ctx: PluginContext): GitService {
       return withRepositoryLock(parsed.identifier, async () => {
         const root = await workspace();
         const destination = path.join(root, parsed.owner + "__" + parsed.name);
+        // Reserve the final path before starting Git. Cloning into an existing
+        // empty directory is supported by Git and prevents a pre-existing path
+        // from being mistaken for a failed clone's cleanup target.
         try {
-          await fs.lstat(destination);
-          throw new GitServiceError("A workspace entry already exists for this repository.", "repository_exists");
+          await fs.mkdir(destination, { mode: 0o700 });
         } catch (error) {
-          if (error instanceof GitServiceError) throw error;
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+          if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+            throw new GitServiceError("A workspace entry already exists for this repository.", "repository_exists");
+          }
+          throw new GitServiceError("The repository destination could not be reserved safely.", "workspace_violation");
+        }
+        const reservation = await fs.lstat(destination);
+        if (!reservation.isDirectory() || reservation.isSymbolicLink()) {
+          throw new GitServiceError("The repository destination is not a real directory.", "workspace_violation");
         }
         const remote = "https://github.com/" + parsed.identifier + ".git";
         try {
           await run("git", ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "clone", "--", remote, destination], { cwd: root, timeoutMs: 180_000, githubAuth: true, signal });
+          const completed = await fs.lstat(destination);
+          if (!sameFileIdentity(reservation, completed) || !completed.isDirectory() || completed.isSymbolicLink() || await fs.realpath(destination) !== destination) {
+            throw new GitServiceError("The repository destination changed while cloning.", "workspace_changed");
+          }
           return { repository: parsed.identifier, path: path.relative(root, destination) };
         } catch (error) {
-          await fs.rm(destination, { recursive: true, force: true }).catch(() => {});
+          // Never recursively remove a path that no longer identifies the
+          // directory this invocation reserved.
+          try {
+            const current = await fs.lstat(destination);
+            if (sameFileIdentity(reservation, current) && current.isDirectory() && !current.isSymbolicLink()) {
+              await fs.rm(destination, { recursive: true, force: true });
+            }
+          } catch { /* Preserve the original clone error and any replacement path. */ }
           throw error;
         }
       });
