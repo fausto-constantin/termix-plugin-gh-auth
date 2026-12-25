@@ -150,3 +150,8 @@ Repository metadata security tests now include symlinked object-store and refs d
 ### Nested Git metadata confinement
 
 The service suite includes nested symlink cases under `.git/refs/heads`, `.git/objects`, and `.git/logs/refs/heads`. Each must fail with `workspace_violation` before any Git subprocess is invoked. Add boundary cases for the 100,000-entry and 16-level traversal caps when the metadata scanner changes. These tests are authored but have not been executed.
+
+
+### Complete Git metadata confinement
+
+The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. Add explicit entry-count and depth-bound cases when the scanner changes. These cases are authored but have not been executed.
