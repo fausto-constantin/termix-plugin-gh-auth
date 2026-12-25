@@ -33,6 +33,6 @@
 
 ### Security regression coverage
 
-- Added deterministic regression cases for target-file replacement during repository file reads, writes, and deletes. The tests assert safe rejection and preservation of both file entries; they have not been executed.
+- Added deterministic regression cases for target-file and parent-directory replacement during repository file reads, writes, and deletes. The tests assert safe rejection and preservation of displaced and replacement entries; they have not been executed.
 
 - Expanded the repository-local Git configuration denylist to reject external diff/text-conversion helpers, custom merge drivers, Git proxy overrides, and external excludes-file paths.
