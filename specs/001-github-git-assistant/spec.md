@@ -134,3 +134,5 @@ The adapter MUST reject nested symbolic links and non-regular entries beneath `.
 ### Complete Git metadata tree confinement clarification
 
 The metadata symlink requirement applies to the entire .git directory, including info, hooks, shallow-state files, and nested object/ref/log data—not only selected metadata subdirectories. The scanner MUST reject symlinks and non-regular entries and MUST fail closed beyond 100,000 entries or 16 directory levels. This is defense in depth and not an OS-level sandbox.
+
+- **FR-017:** Recursive Git metadata inspection MUST reject regular metadata files with a link count greater than one, in addition to symbolic links and special filesystem entries, before invoking Git. This prevents in-place metadata writes from modifying a shared inode reachable outside the managed workspace. This is defense in depth, not a race-free sandbox.
