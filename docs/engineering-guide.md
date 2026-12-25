@@ -32,7 +32,7 @@ docker/
 2. The executable is a literal `git` or `gh`.
 3. Build argv in operation-specific functions. Never accept arbitrary argv or shell strings.
 4. Explicitly pass only required environment values; pass the token only for authenticated calls.
-5. Use the process timeout and operation AbortSignal.
+5. Use the process timeout and operation AbortSignal. Cancellation sends SIGTERM and escalates to SIGKILL after a two-second grace period if the child remains active.
 6. Bound combined stdout/stderr and redact credentials.
 7. Normalize spawn, timeout, cancellation, authentication, and non-zero exit errors.
 8. Git's credential helper is a fixed trusted command string passed to Git's helper mechanism; callers cannot change it.
@@ -45,6 +45,7 @@ docker/
 - Push only the current branch and never force.
 - Commits require an explicit list of relative paths and a bounded message. Assistant file writes use validated relative paths, reject symlinks, cap content at 1 MiB, and replace files atomically.
 - Disable hooks and system/global Git config for plugin commands.
+- Inspect repository-local config without following includes and reject external filters, credential helpers, URL rewrites, transport overrides, and worktree redirection before Git inspection or mutation. Diff inspection also performs this check.
 - Disable external diff and textconv for diff inspection.
 - Do not enable submodule recursion.
 
