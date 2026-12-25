@@ -102,3 +102,5 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T085 Reconcile the documentation landing page and add canonical feature and documentation inventories against the actual manifest, registrations, routes, and source tree. Source-level reconciliation completed; automated checks remain pending.
 
 - [x] T086 Add a fail-closed regression case for metadata traversal depth overflow; document that the 100,000-entry cap still lacks a high-cardinality fixture. Test authored, execution pending.
+
+- [x] T086 Reject multiply-linked regular files throughout the complete Git metadata tree and author a regression case proving rejection occurs before Git execution; test execution remains pending.
