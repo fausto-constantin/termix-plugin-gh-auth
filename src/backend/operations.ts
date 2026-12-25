@@ -41,7 +41,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   ctx.operations.register("gh-auth.clone-repository", {
     describe: (input) => "Would clone " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " into the managed Git workspace.",
     run: async (input, context) => {
-      if (context.dryRun) return { summary: "Would clone " + String(input.repository) + ".", changed: false };
+      if (context.dryRun) return { summary: "Would clone " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " into the managed Git workspace.", changed: false };
       const result = await service.cloneRepository(repositoryInput(input), context.signal);
       return { summary: "Cloned " + result.repository + " into the managed workspace.", changed: true, data: result };
     },
@@ -78,8 +78,8 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
       return "Would write " + filePath + " in " + repository + ".";
     },
     run: async (input, context) => {
-      if (context.dryRun) return { summary: "Would write " + String(input.path ?? "") + " in " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
-      if (typeof input.content !== "string") throw new Error("File content must be text.");
+      if (typeof input.content !== "string" || input.content.includes(String.fromCharCode(0)) || Buffer.byteLength(input.content, "utf8") > 1024 * 1024) throw new Error("File content must be text and no larger than 1 MiB.");
+      if (context.dryRun) return { summary: "Would write " + validateRepositoryRelativePath(input.path) + " in " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
       const result = await service.writeFile(repositoryInput(input), String(input.path ?? ""), input.content, context.signal);
       return {
         summary: "Wrote " + result.bytes + " bytes to " + result.path + " in " + result.repository + ".",
