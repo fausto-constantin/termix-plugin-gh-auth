@@ -137,3 +137,5 @@ Clone reservation and identity-scoped cleanup regression cases have been authore
 ### Explicit-path commit isolation
 
 The service suite now asserts that commits use `--only` with literal pathspecs, do not issue a preliminary `git add`, and reject duplicate paths before invoking Git. These cases are authored but remain unexecuted pending owner authorization.
+
+Clone success coverage now verifies that the resulting repository metadata is validated before the clone operation reports success; this test is authored but unexecuted.
