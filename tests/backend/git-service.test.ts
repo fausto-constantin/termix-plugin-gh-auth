@@ -537,7 +537,7 @@ describe("per-user repository workspace isolation", () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-config-"));
     try {
       const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
-        if (args.includes("config")) return createHandle("http.proxy\nurl.https://github.com/.insteadof\ninclude.path\ncredential.helper\n");
+        if (args.includes("config")) return createHandle("http.proxy\nurl.https://github.com/.insteadof\ninclude.path\ncredential.helper\ndiff.external\ndiff.review.textconv\nmerge.custom.driver\ncore.excludesfile\ncore.gitproxy\n");
         if (args.includes("remote")) return createHandle("https://github.com/octocat/hello-world.git\n");
         const cwdIndex = args.indexOf("-C");
         const cwd = String(args[cwdIndex + 1]);
