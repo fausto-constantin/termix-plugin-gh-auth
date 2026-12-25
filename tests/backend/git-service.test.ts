@@ -276,6 +276,69 @@ describe("GitHub process credential handling", () => {
 });
 
 
+describe("selected-path commits", () => {
+  it("commits only the explicitly selected paths without a preliminary index mutation", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-commit-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        if (args.includes("config")) return createHandle("");
+        if (args.includes("rev-parse") && args.includes("--show-toplevel")) {
+          const cwdIndex = args.indexOf("-C");
+          const cwd = String(args[cwdIndex + 1]);
+          return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
+        }
+        if (args.includes("commit")) return createHandle("");
+        if (args.includes("--short")) return createHandle("abc123\n");
+        throw new Error("Unexpected Git command: " + args.join(" "));
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
+
+      await expect(service.commitChanges("octocat/hello-world", "selected files", ["src/index.ts", "README.md"])).resolves.toEqual({
+        repository: "octocat/hello-world",
+        commit: "abc123",
+      });
+      const commands = processRun.mock.calls.map(([, args]) => [...args]);
+      expect(commands.some((args) => args[0] === "add")).toBe(false);
+      const commit = commands.find((args) => args.includes("commit"));
+      expect(commit).toEqual(expect.arrayContaining(["--only", ":(literal)src/index.ts", ":(literal)README.md"]));
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects duplicate commit paths before invoking Git", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-commit-duplicates-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await expect(service.commitChanges("octocat/hello-world", "duplicate", ["README.md", "README.md"])).rejects.toMatchObject({ code: "invalid_input" });
+      expect(processRun).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("working-tree file operations", () => {
   it("reads current files and atomically writes text files inside the actor workspace", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-files-"));
