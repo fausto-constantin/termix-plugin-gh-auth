@@ -30,6 +30,7 @@ The AI assistant integration is based on Termix's declared and registered Operat
 - No token in frontend state, API responses, logs, repository URLs, or persisted Git configuration.
 - No arbitrary command execution or caller-supplied executable paths.
 - No path traversal outside the managed workspace.
+- Git metadata inspection rejects symlinks, special entries, and multiply-linked regular files throughout the bounded `.git` tree; this is not a race-free sandbox.
 - No force-push, hard reset, or destructive cleanup in the initial scope.
 - Mutating operations must be explicit, permission-gated, and reviewable.
 - Remote SSH-host execution is deferred until a separate threat model and authorization design exist.
