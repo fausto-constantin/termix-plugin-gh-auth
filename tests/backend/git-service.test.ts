@@ -1000,6 +1000,47 @@ describe("per-user repository workspace isolation", () => {
     },
   );
 
+  it("fails closed when a Git metadata directory exceeds the entry-count bound", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-metadata-count-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.mkdir(gitDir, { recursive: true });
+      const oversizedListing = Array.from({ length: 100_001 }, (_, index) => ({
+        name: `entry-${index}`,
+        isDirectory: () => false,
+        isFile: () => true,
+        isSymbolicLink: () => false,
+      })) as unknown as import("node:fs").Dirent[];
+      const readdir = vi.spyOn(fs, "readdir").mockResolvedValueOnce(oversizedListing);
+
+      try {
+        await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+          code: "workspace_violation",
+          message: "Git metadata exceeds the supported inspection limit.",
+        });
+        expect(readdir).toHaveBeenCalledWith(gitDir, { withFileTypes: true });
+        expect(processRun).not.toHaveBeenCalled();
+      } finally {
+        readdir.mockRestore();
+      }
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("fails closed when Git metadata nesting exceeds the traversal bound", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-metadata-depth-"));
     try {

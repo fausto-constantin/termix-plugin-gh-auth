@@ -104,3 +104,5 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T086 Add a fail-closed regression case for metadata traversal depth overflow; document that the 100,000-entry cap still lacks a high-cardinality fixture. Test authored, execution pending.
 
 - [x] T087 Reject multiply-linked regular files throughout the complete Git metadata tree and author a regression case proving rejection occurs before Git execution; test execution remains pending.
+
+- [x] T088 Enforce the remaining metadata-entry budget against each directory listing before per-entry lstat work; author a deterministic 100,001-entry fixture that asserts fail-closed behavior before Git execution. Test execution remains pending.

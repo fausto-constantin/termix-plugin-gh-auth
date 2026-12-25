@@ -348,6 +348,12 @@ export function createGitService(ctx: PluginContext): GitService {
       } catch {
         throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
       }
+      // Reject an oversized directory listing before issuing one lstat per entry.
+      // This makes the entry-count ceiling an effective work bound, not merely
+      // a counter checked after potentially expensive filesystem operations.
+      if (inspectedMetadataEntries + entries.length > MAX_METADATA_ENTRIES) {
+        throw new GitServiceError("Git metadata exceeds the supported inspection limit.", "workspace_violation");
+      }
       for (const entry of entries) {
         inspectedMetadataEntries += 1;
         if (inspectedMetadataEntries > MAX_METADATA_ENTRIES) {

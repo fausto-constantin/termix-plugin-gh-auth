@@ -149,11 +149,11 @@ Repository metadata security tests now include symlinked object-store and refs d
 
 ### Nested Git metadata confinement
 
-The service suite includes nested symlink cases under `.git/refs/heads`, `.git/objects`, and `.git/logs/refs/heads`. Each must fail with `workspace_violation` before any Git subprocess is invoked. Add boundary cases for the 100,000-entry and 16-level traversal caps when the metadata scanner changes. These tests are authored but have not been executed.
+The service suite includes nested symlink cases under `.git/refs/heads`, `.git/objects`, and `.git/logs/refs/heads`. Each must fail with `workspace_violation` before any Git subprocess is invoked. The 16-level and 100,000-entry traversal caps both have authored fail-closed regression fixtures. These tests are authored but have not been executed.
 
 
 ### Complete Git metadata confinement
 
-The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. A depth-overflow regression case verifies fail-closed behavior before Git is invoked. The 100,000-entry cap remains source-inspected but does not yet have a high-cardinality automated fixture. All cases are authored but have not been executed.
+The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. A depth-overflow regression case verifies fail-closed behavior before Git is invoked. The 100,000-entry cap has a deterministic high-cardinality fixture that mocks a 100,001-entry listing and asserts rejection before Git execution. All cases are authored but have not been executed.
 
 - Hard-link confinement: create an external file, hard-link it into `.git/logs/HEAD`, and verify repository access fails with `workspace_violation` before any Git subprocess; verify the external file remains unchanged. This regression is authored and has not been executed.
