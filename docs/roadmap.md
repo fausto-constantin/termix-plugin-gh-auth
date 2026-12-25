@@ -45,7 +45,7 @@ Authored regression cases now cover missing GitHub CLI and insufficient-token re
 - Plugin-managed local repository discovery.
 - GitHub HTTPS clone using the fixed GitHub CLI credential helper.
 - Status, bounded diff patches, working-tree text-file reads, branches, and recent history.
-- Assistant-capable atomic text-file writes and destructive-risk single-file deletion with path and symlink constraints.
+- Assistant-capable atomic text-file writes that strip executable permission bits on replacement, and destructive-risk single-file deletion with path and symlink constraints.
 - Canonical path checks, symlink rejection, and per-repository mutation lock.
 
 Remaining: test path attacks, per-user isolation, actor propagation, clone cleanup, malformed repositories, common-directory and object-alternate redirection, hooks/filters, URL rewrite/include/credential configuration rejection, and output/timeout behavior.
