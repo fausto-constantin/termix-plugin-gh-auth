@@ -101,3 +101,6 @@ Remaining: build the image, verify entrypoint/data volume/runtime user, run non-
 ## Verification status
 
 Tests, typecheck, plugin validation, build, format checks, Docker build, runtime integration, and assistant behavior have not been run. Do not interpret implementation checkboxes as test pass rate or production readiness. See the Spec Kit tasks and test strategy.
+
+
+- Extended the Git configuration audit to block repository-local helper commands and external excludes-file/proxy overrides. The regression fixture covers the added keys; execution remains pending owner authorization.
