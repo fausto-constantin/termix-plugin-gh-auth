@@ -47,6 +47,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T048 Implement single-file deletion with symlink/directory rejection and destructive-risk approval.
 - [x] T049 Revalidate file and parent device/inode identities across read, atomic replacement, and deletion boundaries to detect filesystem path swaps; residual host-level TOCTOU exposure is documented.
 - [x] T078 Neutralize inherited Git system/global and environment-injected configuration, system attributes, and optional index-lock behavior in the shared subprocess environment; add regression assertions (execution remains gated).
+- [x] T079 Reserve clone destinations before invoking Git and constrain failure cleanup to the reserved directory identity; add collision-preservation regression coverage (execution remains gated).
 
 ## Phase 4 — Termix operations and routes
 
