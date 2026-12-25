@@ -122,3 +122,5 @@ Git configuration review also blocks repository-local external diff/text-convers
 - **FR-014:** A clone may be reported successful only after the reserved destination identity and resulting Git worktree, metadata directory, common directory, and object-store confinement have been validated.
 
 - **FR-015:** Every mutating Operation handler must explicitly honor `context.dryRun`, validate its inputs, return `changed: false`, and perform no Git service or filesystem mutation even when the manifest also declares a dry-run description.
+
+- **FR-016:** Before invoking Git, validate relevant Git metadata entries with `lstat`; reject symlinked or wrong-type object/ref/log directories and config, HEAD, index, or packed-ref files so repository metadata cannot redirect reads or writes outside the managed clone.
