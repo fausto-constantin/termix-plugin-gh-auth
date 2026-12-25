@@ -36,3 +36,5 @@
 - Added deterministic regression cases for target-file and parent-directory replacement during repository file reads, writes, and deletes. The tests assert safe rejection and preservation of displaced and replacement entries; they have not been executed.
 
 - Expanded the repository-local Git configuration denylist to reject external diff/text-conversion helpers, custom merge drivers, Git proxy overrides, and external excludes-file paths.
+
+- Preserve explicit workspace-change safety errors during single-file deletion rather than collapsing them into generic filesystem failures.
