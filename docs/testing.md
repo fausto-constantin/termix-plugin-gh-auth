@@ -3,6 +3,7 @@
 - Process cancellation and timeout behavior: abort signals should send SIGTERM and escalate to SIGKILL after a two-second grace period if the child ignores termination; timeouts should kill the process and surface a stable timeout category.
 - Failed clone cleanup: partial destination contents must be removed only when the destination still has the identity reserved by the clone attempt; a replaced path must be preserved.
 - Clone destination collision: existing repository paths and contents remain untouched, and Git is not invoked.
+- Clone cleanup race: if the reserved destination is renamed and replaced while Git runs, both the replacement directory and displaced original remain intact.
 
 ## Policy
 
