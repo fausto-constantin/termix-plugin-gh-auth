@@ -619,6 +619,42 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("validates Git metadata before reporting a successful clone", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-success-"));
+    try {
+      const processRun = vi.fn(async (_file: string, args: readonly string[]) => {
+        if (args.includes("clone")) {
+          const destination = String(args[args.length - 1]);
+          await fs.mkdir(path.join(destination, ".git"), { recursive: true });
+          return createHandle("");
+        }
+        if (args.includes("rev-parse")) {
+          const cwdIndex = args.indexOf("-C");
+          const cwd = String(args[cwdIndex + 1]);
+          return createHandle(cwd + "\n" + path.join(cwd, ".git") + "\n" + path.join(cwd, ".git") + "\n");
+        }
+        throw new Error("Unexpected Git command: " + args.join(" "));
+      });
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await expect(service.cloneRepository("octocat/hello-world")).resolves.toEqual({
+        repository: "octocat/hello-world",
+        path: "octocat__hello-world",
+      });
+      expect(processRun.mock.calls.some(([, args]) => args.includes("rev-parse"))).toBe(true);
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("removes an incomplete clone destination after a failed clone", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-cleanup-"));
