@@ -45,6 +45,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [x] T046 Implement atomic, 1 MiB-bounded text-file writes for the assistant with per-user workspace containment and change-risk authorization.
 - [x] T047 Implement validated local branch creation and switch through a change-risk Termix Operation.
 - [x] T048 Implement single-file deletion with symlink/directory rejection and destructive-risk approval.
+- [x] T049 Revalidate file and parent device/inode identities across read, atomic replacement, and deletion boundaries to detect filesystem path swaps; residual host-level TOCTOU exposure is documented.
 
 ## Phase 4 — Termix operations and routes
 
@@ -77,6 +78,7 @@ Checkboxes indicate implementation/documentation work present and reviewed at so
 - [ ] T070 Run unit and integration tests after explicit authorization.
 - [ ] T071 Run typecheck, plugin validation, migration check, build, format check, and package check after explicit authorization.
 - [ ] T072 Run security-focused tests and review secret redaction and filesystem confinement.
+- [ ] T077 Author deterministic regression tests that simulate file and parent path replacement between inspection and read/write/delete operations.
 - [ ] T073 Validate the custom image and runtime integration after explicit authorization.
 - [ ] T074 Review Termix assistant operation discovery and approval behavior in a test instance.
 - [x] T075 Author release notes, compatibility matrix, and operator handover checklist; actual version recording and sign-off remain release gates.
