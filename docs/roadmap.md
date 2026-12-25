@@ -123,4 +123,4 @@ All nine mutating Operation handlers now explicitly short-circuit dry-run execut
 Repository metadata validation now rejects symlinked object/ref/log directories and config, HEAD, index, and packed-ref files before invoking Git. Authored regression coverage covers representative metadata links; verification remains gated.
 
 
-The metadata audit now recursively rejects symlinks and special entries throughout the complete .git tree (including info, hooks, shallow state, objects, refs, and logs), with explicit 100,000-entry and 16-level limits. Regression cases cover representative paths across these areas; verification remains pending.
+The metadata audit now recursively rejects symlinks and special entries throughout the complete .git tree (including info, hooks, shallow state, objects, refs, and logs), with explicit 100,000-entry and 16-level limits. Regression cases cover representative paths across these areas and verify the 16-level depth limit; the 100,000-entry cap lacks a high-cardinality fixture. Verification remains pending.
