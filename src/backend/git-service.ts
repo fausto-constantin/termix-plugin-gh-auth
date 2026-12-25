@@ -331,10 +331,10 @@ export function createGitService(ctx: PluginContext): GitService {
       }
     }
 
-    // Git may follow links nested below refs, logs, or the object store.
-    // Walk these metadata trees before invoking Git, with explicit bounds so a
-    // hostile or unexpectedly huge metadata tree cannot monopolize the host.
-    const metadataTreeRoots = ["objects", "refs", "logs"];
+    // Git may follow symlinks in any metadata subtree (including info,
+    // hooks, shallow state, and nested refs/objects), not only the common
+    // object/ref/log directories. Inspect the complete .git tree before Git
+    // runs, with explicit bounds against hostile or unexpectedly huge trees.
     const MAX_METADATA_ENTRIES = 100_000;
     const MAX_METADATA_DEPTH = 16;
     let inspectedMetadataEntries = 0;
@@ -361,7 +361,7 @@ export function createGitService(ctx: PluginContext): GitService {
           throw new GitServiceError("Git metadata changed during inspection.", "workspace_changed");
         }
         if (stat.isSymbolicLink()) {
-          throw new GitServiceError("Nested Git metadata symlinks are not supported.", "workspace_violation");
+          throw new GitServiceError("Git metadata symlinks are not supported.", "workspace_violation");
         }
         if (stat.isDirectory()) {
           await inspectMetadataTree(entryPath, depth + 1);
@@ -370,18 +370,7 @@ export function createGitService(ctx: PluginContext): GitService {
         }
       }
     };
-    for (const relative of metadataTreeRoots) {
-      const tree = path.join(gitDirectoryPath, relative);
-      try {
-        const stat = await fs.lstat(tree);
-        if (stat.isDirectory()) await inspectMetadataTree(tree, 0);
-      } catch (error) {
-        if (error instanceof GitServiceError) throw error;
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-          throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
-        }
-      }
-    }
+    await inspectMetadataTree(gitDirectoryPath, 0);
 
     // A repository-local core.worktree setting can redirect Git outside the
     // managed directory even when the .git directory itself is contained.
