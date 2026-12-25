@@ -96,3 +96,8 @@ Before invoking Git against a managed clone, inspect the top-level Git metadata 
 ### Git metadata tree inspection
 
 The repository identity check performs a bounded recursive `lstat` audit of `.git/objects`, `.git/refs`, and `.git/logs` before Git subprocesses run. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 levels. Keep the bound documented and test representative nested refs, object-store, and reflog paths whenever this code changes. This check does not eliminate same-UID races.
+
+
+### Git metadata tree inspection
+
+The repository identity check performs a bounded recursive lstat audit of the entire .git directory before Git subprocesses run. This covers info, hooks, shallow state, object/ref/log trees, and other metadata. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 directory levels. Keep these limits explicit and cover representative paths whenever the scanner changes. This check does not eliminate same-UID filesystem races.
