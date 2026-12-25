@@ -120,3 +120,5 @@ Git configuration review also blocks repository-local external diff/text-convers
 - **FR-013:** Explicit-path commits must use literal validated pathspecs with `git commit --only`, reject duplicate paths, and must not run a preliminary `git add` that mutates the shared index before commit. Unrelated staged paths must remain outside the selected-path commit.
 
 - **FR-014:** A clone may be reported successful only after the reserved destination identity and resulting Git worktree, metadata directory, common directory, and object-store confinement have been validated.
+
+- **FR-015:** Every mutating Operation handler must explicitly honor `context.dryRun`, validate its inputs, return `changed: false`, and perform no Git service or filesystem mutation even when the manifest also declares a dry-run description.
