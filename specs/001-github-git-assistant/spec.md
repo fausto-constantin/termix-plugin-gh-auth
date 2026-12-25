@@ -124,3 +124,8 @@ Git configuration review also blocks repository-local external diff/text-convers
 - **FR-015:** Every mutating Operation handler must explicitly honor `context.dryRun`, validate its inputs, return `changed: false`, and perform no Git service or filesystem mutation even when the manifest also declares a dry-run description.
 
 - **FR-016:** Before invoking Git, validate relevant Git metadata entries with `lstat`; reject symlinked or wrong-type object/ref/log directories and config, HEAD, index, or packed-ref files so repository metadata cannot redirect reads or writes outside the managed clone.
+
+
+### Git metadata tree confinement
+
+The adapter MUST reject nested symbolic links and non-regular entries beneath `.git/objects`, `.git/refs`, and `.git/logs` before invoking Git. Recursive inspection MUST fail closed beyond 100,000 entries or 16 directory levels. This is a defense-in-depth check, not a race-free OS sandbox.
