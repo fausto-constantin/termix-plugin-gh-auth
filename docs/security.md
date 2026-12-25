@@ -26,7 +26,7 @@ Termix runs plugin backend code in-process. There is no plugin OS sandbox. Capab
 - Use fixed, operation-specific argv builders. Never accept arbitrary executables or caller-supplied argv.
 - Do not invoke a shell directly. Git's credential-helper protocol interprets a fixed, plugin-owned helper command (`gh auth git-credential`); the helper text is constant and cannot be influenced by users or repository data.
 - Disable system/global Git configuration, repository hooks, external diff/textconv, askpass prompts, and pagers. Inspect repository-local configuration with `git config --local --no-includes` so include directives can be detected without recursively loading their targets. Reject repository-local external filters, HTTP proxy/extra-header/TLS overrides, remote transport command overrides, URL rewrite rules, credential settings, included configuration files, and worktree redirection.
-- Apply process timeouts, bounded combined stdout/stderr, a four-process concurrency cap, and cancellation.
+- Apply process timeouts, bounded combined stdout/stderr, a four-process concurrency cap, and cancellation. Cancellation sends SIGTERM first and escalates to SIGKILL after a two-second grace period if the child remains active.
 - Treat all process output as untrusted and redact before returning it.
 - Fail safely when binaries or credentials are unavailable.
 
