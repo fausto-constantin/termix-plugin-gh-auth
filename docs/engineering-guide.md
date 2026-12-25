@@ -89,3 +89,5 @@ After clone completes, recheck the reserved destination identity and call the re
 Route error translation treats `workspace_changed` as an HTTP 409 conflict so callers can safely retry after refreshing repository state; invalid branch input maps to HTTP 400. Keep direct-service and Operation error categories aligned with the route mapping.
 
 Every mutating Operation handler must explicitly honor `context.dryRun`. Validate the same inputs as the real path, return a descriptive outcome with `changed: false`, and do not call the Git service. Keep this guard even when the manifest declares `dryRun: "describe"`; the handler-level check prevents accidental mutation if the host invokes `run` in dry-run mode.
+
+Before invoking Git against a managed clone, inspect the top-level Git metadata entries with `lstat`. Reject symlinks and unexpected entry types for object/ref/log directories and config, HEAD, index, and packed-ref files. Preserve optional metadata entries as optional, but if present they must be real directories or regular files as appropriate.
