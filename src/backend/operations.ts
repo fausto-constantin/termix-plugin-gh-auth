@@ -78,6 +78,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
       return "Would write " + filePath + " in " + repository + ".";
     },
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would write " + String(input.path ?? "") + " in " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
       if (typeof input.content !== "string") throw new Error("File content must be text.");
       const result = await service.writeFile(repositoryInput(input), String(input.path ?? ""), input.content, context.signal);
       return {
@@ -95,6 +96,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
       return "Would permanently delete " + filePath + " from " + repository + ".";
     },
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would permanently delete " + validateRepositoryRelativePath(input.path) + " from " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
       const result = await service.deleteFile(repositoryInput(input), String(input.path ?? ""), context.signal);
       return {
         summary: "Deleted " + result.path + " from " + result.repository + ".",
@@ -125,6 +127,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
       return "Would switch " + repository + " to branch " + branch + ".";
     },
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would switch " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " to branch " + validateGitBranchName(input.branch) + ".", changed: false };
       const result = await service.checkoutBranch(repositoryInput(input), String(input.branch ?? ""), context.signal);
       return { summary: "Switched " + result.repository + " to " + result.branch + ".", changed: true, data: result };
     },
@@ -137,6 +140,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
       return "Would create and switch to branch " + branch + " in " + repository + ".";
     },
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would create and switch to branch " + validateGitBranchName(input.branch) + " in " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
       const result = await service.createBranch(repositoryInput(input), String(input.branch ?? ""), context.signal);
       return { summary: "Created and switched " + result.repository + " to branch " + result.branch + ".", changed: true, data: result };
     },
@@ -145,6 +149,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   ctx.operations.register("gh-auth.fetch-repository", {
     describe: (input) => "Would fetch updates from the validated GitHub origin for " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".",
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would fetch updates from the validated GitHub origin for " + parseRepositoryIdentifier(repositoryInput(input)).identifier + ".", changed: false };
       const result = await service.fetchRepository(repositoryInput(input), context.signal);
       return { summary: "Fetched updates for " + result.repository + ".", changed: true, data: result };
     },
@@ -153,6 +158,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   ctx.operations.register("gh-auth.pull-repository", {
     describe: (input) => "Would fast-forward the current branch of " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " from its GitHub origin.",
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would fast-forward the current branch of " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " from its GitHub origin.", changed: false };
       const result = await service.pullRepository(repositoryInput(input), context.signal);
       return { summary: "Fast-forwarded " + result.repository + " from origin/" + result.branch + ".", changed: true, data: result };
     },
@@ -173,6 +179,13 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
     },
     run: async (input, context) => {
       const paths = typeof input.paths === "string" ? input.paths.split("\n").map((entry) => entry.trim()).filter(Boolean) : [];
+      if (context.dryRun) {
+        const repository = parseRepositoryIdentifier(repositoryInput(input)).identifier;
+        if (typeof input.message !== "string" || !input.message.trim() || input.message.length > 500 || input.message.includes(String.fromCharCode(0))) throw new Error("Commit message must contain 1 to 500 characters.");
+        const safePaths = paths.map((entry) => validateRepositoryRelativePath(entry));
+        if (safePaths.length < 1 || safePaths.length > 100 || new Set(safePaths).size !== safePaths.length) throw new Error("Select 1 to 100 unique repository-relative paths to commit.");
+        return { summary: "Would create a commit in " + repository + " for " + safePaths.length + " explicitly selected file path(s).", changed: false };
+      }
       const result = await service.commitChanges(repositoryInput(input), String(input.message ?? ""), paths, context.signal);
       return { summary: "Created commit " + result.commit + " in " + result.repository + ".", changed: true, data: result };
     },
@@ -181,6 +194,7 @@ export function registerOperations(ctx: PluginContext, service: GitService): voi
   ctx.operations.register("gh-auth.push-changes", {
     describe: (input) => "Would push the current branch of " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " to its validated GitHub origin.",
     run: async (input, context) => {
+      if (context.dryRun) return { summary: "Would push the current branch of " + parseRepositoryIdentifier(repositoryInput(input)).identifier + " to its validated GitHub origin.", changed: false };
       const result = await service.pushChanges(repositoryInput(input), context.signal);
       return { summary: "Pushed " + result.repository + " branch " + result.branch + " to GitHub.", changed: true, data: result };
     },
