@@ -58,3 +58,5 @@
 - Rebuild from a pinned, reviewed image; do not modify the upstream Termix entrypoint as an emergency workaround.
 
 No production deployment or CI/CD action is authorized by this checklist.
+
+**Additional Git metadata boundary:** repository validation recursively rejects symlinks, special filesystem entries, and regular metadata files with `nlink > 1` anywhere beneath `.git`. A hard-link regression is authored but remains unexecuted. This narrows external inode-sharing risks for mutable metadata such as reflogs; it is not a race-free OS sandbox.
