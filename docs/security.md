@@ -100,3 +100,5 @@ Filesystem replacement regression cases now cover both target-file and parent-di
 
 
 A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
+
+Commit operations now use Git's path-limited `commit --only` mode without a preceding `git add`. This avoids mutating the shared repository index before the commit and keeps unrelated staged paths outside the requested commit. The service rejects duplicate paths before invoking Git; this behavior has authored regression coverage, not yet executed.
