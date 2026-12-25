@@ -118,3 +118,5 @@ A story is done only when implementation, authorization, localization, automated
 Git configuration review also blocks repository-local external diff/text-conversion commands, custom merge drivers, Git proxy overrides, and external excludes-file paths. This prevents supported Git inspection or future mutation paths from invoking repository-configured helper executables or reading an untrusted external excludes file. The service regression fixture includes these keys and expects rejection before transport or mutation commands.
 
 - **FR-013:** Explicit-path commits must use literal validated pathspecs with `git commit --only`, reject duplicate paths, and must not run a preliminary `git add` that mutates the shared index before commit. Unrelated staged paths must remain outside the selected-path commit.
+
+- **FR-014:** A clone may be reported successful only after the reserved destination identity and resulting Git worktree, metadata directory, common directory, and object-store confinement have been validated.
