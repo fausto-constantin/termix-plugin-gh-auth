@@ -1,6 +1,6 @@
 # Feature and Function Inventory
 
-**Baseline:** source-level reconciliation against main at the implementation slice ending with commit b6f0fcfd59f1f9dc3ac5e34dd5bdde4968a8a705.
+**Baseline:** source-level reconciliation against main after hard-link metadata confinement implementation; code change commit 98f07749e45329f5636fbee5e7c80208ef46af12.
 **Status vocabulary:** Implemented (source present; verification pending), Partial, Planned, Deferred, Unverified.
 **Canonical ownership:** src/backend/git-service.ts owns Git/GitHub and workspace behavior; src/backend/operations.ts owns assistant operation registration/handlers; src/backend/routes.ts owns HTTP/RBAC; src/frontend/index.tsx owns the plugin UI.
 
@@ -13,6 +13,7 @@
 | Remote repository discovery | Implemented — verification pending | git-service.ts; gh-auth.list-remote-repositories | GitHub CLI API | Input capped at 100; verify API response and pagination expectations. |
 | Actor-scoped workspace | Implemented — verification pending | git-service.ts workspace resolver | Termix actor context; plugin data directory | SHA-256 actor directory and actorless denial; verify isolation and filesystem permissions. |
 | Local repository discovery | Implemented — verification pending | git-service.ts; gh-auth.list-local-repositories | Managed workspace | Source-level checks; validate malformed/unsafe entries. |
+| Git metadata confinement | Implemented — verification pending | git-service.ts repository-path validation | Managed `.git` metadata tree; Git filesystem semantics | Bounded full-tree scan rejects symlinks, special entries, and multiply-linked regular files (100,000 entries / 16 levels); hard-link/depth regression cases authored; execute tests and add high-cardinality boundary coverage. |
 | GitHub HTTPS clone | Implemented — verification pending | git-service.ts; gh-auth.clone-repository | Git, GitHub CLI credential helper, gh-auth.manage | Destination reservation, identity-scoped cleanup, metadata validation; verify real clone and token scopes. |
 | Repository status and diff | Implemented — verification pending | git-service.ts; gh-auth.repository-status, gh-auth.repository-diff | Git | Output bound and local config audit; verify real Git behavior. |
 | Working-tree text-file read | Implemented — verification pending | git-service.ts; gh-auth.read-file | Workspace filesystem | UTF-8, 1 MiB, symlink and identity checks; verify race and size cases. |
