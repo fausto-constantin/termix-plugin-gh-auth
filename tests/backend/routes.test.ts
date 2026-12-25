@@ -96,6 +96,25 @@ describe("GitHub Auth routes", () => {
     })).toThrow();
   });
 
+  it("executes every mutating operation as a non-mutating dry run", async () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ["gh-auth.clone-repository", { repository: "octocat/hello-world" }],
+      ["gh-auth.write-file", { repository: "octocat/hello-world", path: "src/index.ts", content: "safe content" }],
+      ["gh-auth.delete-file", { repository: "octocat/hello-world", path: "src/unused.ts" }],
+      ["gh-auth.checkout-branch", { repository: "octocat/hello-world", branch: "feature/work" }],
+      ["gh-auth.create-branch", { repository: "octocat/hello-world", branch: "feature/new" }],
+      ["gh-auth.fetch-repository", { repository: "octocat/hello-world" }],
+      ["gh-auth.pull-repository", { repository: "octocat/hello-world" }],
+      ["gh-auth.commit-changes", { repository: "octocat/hello-world", message: "Update source", paths: "src/index.ts\nREADME.md" }],
+      ["gh-auth.push-changes", { repository: "octocat/hello-world" }],
+    ];
+    for (const [id, input] of cases) {
+      const handler = mock.operationHandlers.get(id);
+      const outcome = await handler?.run?.(input, { dryRun: true, signal: new AbortController().signal } as never);
+      expect(outcome).toMatchObject({ changed: false });
+    }
+  });
+
   it("declares file deletion as a destructive manage-only assistant operation", () => {
     const action = manifest.contributes?.operations?.actions?.find((item) => item.id === "gh-auth.delete-file");
     expect(action).toMatchObject({
