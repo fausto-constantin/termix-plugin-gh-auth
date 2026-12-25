@@ -118,3 +118,7 @@ Before invoking Git for a managed clone, the adapter recursively inspects the `.
 ### Complete Git metadata tree confinement
 
 Before invoking Git for a managed clone, the adapter recursively inspects the complete .git directory, not only object, ref, and reflog subtrees. This includes metadata such as .git/info, hook entries, shallow state, and other nested control files. Symbolic links and non-regular filesystem entries are rejected. Inspection is bounded to 100,000 entries and 16 directory levels; exceeding either limit fails closed. This is defense in depth, not a race-free filesystem sandbox; private workspace permissions and the trusted-process deployment boundary remain required.
+
+### Git metadata hard-link confinement
+
+The recursive `.git` metadata inspection also rejects regular files whose link count exceeds one. Symlink checks alone do not prevent a metadata file such as `.git/logs/HEAD` from sharing an inode with a path outside the managed workspace; Git may append reflog data through that shared inode. The adapter fails closed before invoking Git when it detects a multiply-linked metadata file. An authored regression case creates an external file and a hard link under `.git/logs`, then verifies rejection before any Git subprocess and confirms the external contents remain unchanged. This check is defense in depth and does not eliminate same-UID filesystem races.
