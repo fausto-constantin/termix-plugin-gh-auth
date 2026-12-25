@@ -291,11 +291,44 @@ export function createGitService(ctx: PluginContext): GitService {
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative) || real !== candidate) {
       throw new GitServiceError("Repository path escaped the managed workspace.", "workspace_violation");
     }
+    const gitDirectoryPath = path.join(real, ".git");
     try {
-      const gitDirectory = await fs.lstat(path.join(real, ".git"));
+      const gitDirectory = await fs.lstat(gitDirectoryPath);
       if (!gitDirectory.isDirectory() || gitDirectory.isSymbolicLink()) throw new Error("not a real git directory");
     } catch {
       throw new GitServiceError("The selected workspace directory is not a supported Git clone.", "repository_not_found");
+    }
+
+    // Git metadata is part of the trust boundary too: a symlinked config,
+    // object store, refs directory, or index could make Git read or mutate
+    // data outside this actor's managed clone.
+    const metadataDirectories = ["objects", "objects/info", "objects/pack", "refs", "logs"];
+    for (const relative of metadataDirectories) {
+      try {
+        const entry = await fs.lstat(path.join(gitDirectoryPath, relative));
+        if (!entry.isDirectory() || entry.isSymbolicLink()) {
+          throw new GitServiceError("Git metadata contains an unsupported directory or symlink.", "workspace_violation");
+        }
+      } catch (error) {
+        if (error instanceof GitServiceError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
+        }
+      }
+    }
+    const metadataFiles = ["config", "config.worktree", "HEAD", "index", "packed-refs"];
+    for (const relative of metadataFiles) {
+      try {
+        const entry = await fs.lstat(path.join(gitDirectoryPath, relative));
+        if (!entry.isFile() || entry.isSymbolicLink()) {
+          throw new GitServiceError("Git metadata contains an unsupported file or symlink.", "workspace_violation");
+        }
+      } catch (error) {
+        if (error instanceof GitServiceError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
+        }
+      }
     }
 
     // A repository-local core.worktree setting can redirect Git outside the
