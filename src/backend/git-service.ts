@@ -530,7 +530,7 @@ export function createGitService(ctx: PluginContext): GitService {
         try {
           const stat = await fs.lstat(target);
           if (stat.isSymbolicLink() || !stat.isFile()) throw new GitServiceError("Only regular repository files can be replaced.", "workspace_violation");
-          mode = stat.mode & 0o777;
+          mode = stat.mode & 0o666;
         } catch (error) {
           if (error instanceof GitServiceError) throw error;
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
