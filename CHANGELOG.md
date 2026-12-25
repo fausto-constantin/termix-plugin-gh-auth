@@ -57,3 +57,6 @@
 
 
 - Extended Git metadata confinement to recursively reject nested symlinks and special entries in object, ref, and reflog trees, with bounded traversal (100,000 entries / 16 levels). Added nested-path regression cases; tests remain unexecuted.
+
+
+- Expanded Git metadata confinement from selected object/ref/log trees to the complete .git directory, including info, hooks, and shallow-state paths. Inspection remains bounded to 100,000 entries and 16 levels; regression cases are authored but unexecuted.
