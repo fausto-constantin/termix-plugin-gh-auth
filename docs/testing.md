@@ -139,3 +139,7 @@ Clone reservation and identity-scoped cleanup regression cases have been authore
 The service suite now asserts that commits use `--only` with literal pathspecs, do not issue a preliminary `git add`, and reject duplicate paths before invoking Git. These cases are authored but remain unexecuted pending owner authorization.
 
 Clone success coverage now verifies that the resulting repository metadata is validated before the clone operation reports success; this test is authored but unexecuted.
+
+### Operation dry-run execution
+
+A handler-level regression test invokes all nine mutating Operation handlers with `context.dryRun=true` and asserts `changed: false`. The handlers must validate inputs and avoid Git service calls; this is source-authored coverage and has not been executed.
