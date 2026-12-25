@@ -1030,6 +1030,38 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("rejects hard-linked Git metadata files before Git can modify an external inode", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-hardlink-metadata-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.mkdir(path.join(gitDir, "logs"), { recursive: true });
+      const externalLog = path.join(dataDir, "external-reflog.txt");
+      await fs.writeFile(externalLog, "external data must remain unchanged\\n");
+      await fs.link(externalLog, path.join(gitDir, "logs", "HEAD"));
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+        code: "workspace_violation",
+      });
+      expect(processRun).not.toHaveBeenCalled();
+      await expect(fs.readFile(externalLog, "utf8")).resolves.toBe("external data must remain unchanged\\n");
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects Git object alternate files inside a managed repository", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-alternates-"));
     try {
