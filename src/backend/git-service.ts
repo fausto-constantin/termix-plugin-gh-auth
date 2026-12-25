@@ -175,7 +175,13 @@ export function createGitService(ctx: PluginContext): GitService {
       GIT_PAGER: "cat",
       PAGER: "cat",
       GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CONFIG_SYSTEM: "/dev/null",
       GIT_CONFIG_GLOBAL: "/dev/null",
+      // Neutralize inherited Git environment-based configuration injection.
+      GIT_CONFIG_COUNT: "0",
+      GIT_CONFIG_PARAMETERS: "",
+      GIT_ATTR_NOSYSTEM: "1",
+      GIT_OPTIONAL_LOCKS: "0",
       GH_PROMPT_DISABLED: "1",
       ...(options.githubAuth && token ? { GH_TOKEN: token, GITHUB_TOKEN: token } : {}),
     };
