@@ -113,3 +113,5 @@ The shared child-process environment now explicitly neutralizes system/global Gi
 
 
 Clone destination handling now reserves the final empty directory before invoking Git and scopes failure cleanup to the reserved directory's device/inode identity. A regression case protects pre-existing destination contents and confirms Git is not invoked on collision; verification remains gated.
+
+Explicit-path commit handling was tightened to avoid a preliminary `git add`: the adapter now relies on `git commit --only` with validated literal pathspecs, rejects duplicate paths, and avoids staging changes in the shared index before commit. Regression cases are authored; CLI semantics and behavior remain pending authorized verification.
