@@ -104,3 +104,5 @@ A static review of the new race cases found and corrected an error-normalization
 Commit operations now use Git's path-limited `commit --only` mode without a preceding `git add`. This avoids mutating the shared repository index before the commit and keeps unrelated staged paths outside the requested commit. The service rejects duplicate paths before invoking Git; this behavior has authored regression coverage, not yet executed.
 
 A clone is not reported as successful until the reserved destination identity is rechecked and the resulting repository passes the same Git worktree/common-directory and external-object-alternate validation used for subsequent repository access.
+
+All nine mutating operation handlers also enforce a non-mutating `context.dryRun` path: they validate their inputs and return `changed: false` without invoking the Git service. This is defense in depth alongside the manifest `dryRun: "describe"` declarations; regression coverage exercises every mutating operation handler.
