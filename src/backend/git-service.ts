@@ -463,6 +463,10 @@ export function createGitService(ctx: PluginContext): GitService {
           if (!sameFileIdentity(reservation, completed) || !completed.isDirectory() || completed.isSymbolicLink() || await fs.realpath(destination) !== destination) {
             throw new GitServiceError("The repository destination changed while cloning.", "workspace_changed");
           }
+          // Validate the resulting Git metadata before reporting a successful
+          // clone; later operations must not be the first to discover that the
+          // clone contains redirected metadata or external object alternates.
+          await repoPath(parsed.identifier);
           return { repository: parsed.identifier, path: path.relative(root, destination) };
         } catch (error) {
           // Never recursively remove a path that no longer identifies the
