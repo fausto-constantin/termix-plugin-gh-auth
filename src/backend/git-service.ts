@@ -342,7 +342,7 @@ export function createGitService(ctx: PluginContext): GitService {
       if (depth > MAX_METADATA_DEPTH) {
         throw new GitServiceError("Git metadata nesting exceeds the supported safety limit.", "workspace_violation");
       }
-      let entries;
+      let entries: import("node:fs").Dirent[];
       try {
         entries = await fs.readdir(directory, { withFileTypes: true });
       } catch {
