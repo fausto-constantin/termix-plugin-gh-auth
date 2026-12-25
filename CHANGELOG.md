@@ -38,3 +38,6 @@
 - Expanded the repository-local Git configuration denylist to reject external diff/text-conversion helpers, custom merge drivers, Git proxy overrides, and external excludes-file paths.
 
 - Preserve explicit workspace-change safety errors during single-file deletion rather than collapsing them into generic filesystem failures.
+
+
+- Hardened the Git subprocess environment against inherited system/global and environment-injected Git configuration, system attributes, and optional index-lock behavior.
