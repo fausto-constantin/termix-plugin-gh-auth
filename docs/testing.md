@@ -1,7 +1,8 @@
 # Test and Verification Strategy
 
 - Process cancellation and timeout behavior: abort signals should send SIGTERM and escalate to SIGKILL after a two-second grace period if the child ignores termination; timeouts should kill the process and surface a stable timeout category.
-- Failed clone cleanup: partial destination contents must be removed when Git clone exits unsuccessfully.
+- Failed clone cleanup: partial destination contents must be removed only when the destination still has the identity reserved by the clone attempt; a replaced path must be preserved.
+- Clone destination collision: existing repository paths and contents remain untouched, and Git is not invoked.
 
 ## Policy
 
@@ -129,3 +130,5 @@ A static review of the new race cases found and corrected an error-normalization
 
 
 The process environment regression assertion also verifies that Git system/global config files and environment-based config injection are neutralized, system attributes are disabled, and optional index locks are suppressed for child processes.
+
+Clone reservation and identity-scoped cleanup regression cases have been authored; they remain unexecuted.
