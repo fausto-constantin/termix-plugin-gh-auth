@@ -133,3 +133,7 @@ A static review of the new race cases found and corrected an error-normalization
 The process environment regression assertion also verifies that Git system/global config files and environment-based config injection are neutralized, system attributes are disabled, and optional index locks are suppressed for child processes.
 
 Clone reservation and identity-scoped cleanup regression cases have been authored; they remain unexecuted.
+
+### Explicit-path commit isolation
+
+The service suite now asserts that commits use `--only` with literal pathspecs, do not issue a preliminary `git add`, and reject duplicate paths before invoking Git. These cases are authored but remain unexecuted pending owner authorization.
