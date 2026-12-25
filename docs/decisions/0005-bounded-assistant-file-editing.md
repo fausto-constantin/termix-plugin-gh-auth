@@ -22,7 +22,7 @@ Both operations:
 - Use the per-repository mutation lock for writes.
 - Do not expose arbitrary filesystem paths, executable names, or command arguments.
 
-The initial release does not expose file deletion or binary file editing.
+Single-file deletion was added separately by ADR 0006 as a destructive-risk operation; this decision continues to exclude binary file editing and does not authorize directory or repository deletion.
 
 ## Alternatives considered
 
