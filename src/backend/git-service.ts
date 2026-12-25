@@ -344,7 +344,7 @@ export function createGitService(ctx: PluginContext): GitService {
   };
 
   const assertSafeGitConfiguration = async (identifier: string, signal?: AbortSignal): Promise<void> => {
-    const result = await git(identifier, ["config", "--local", "--name-only", "--list"], { signal });
+    const result = await git(identifier, ["config", "--local", "--no-includes", "--name-only", "--list"], { signal });
     const configuredKeys = result.stdout.split("\n").map((key) => key.trim()).filter(Boolean);
     const blockedKeys = configuredKeys.filter((key) =>
       /^filter\..+\.(clean|smudge|process)$/i.test(key)
