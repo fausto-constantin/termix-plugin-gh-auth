@@ -496,6 +496,35 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it("does not overwrite or remove a pre-existing repository destination", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-existing-"));
+    try {
+      const processRun = vi.fn(async () => createHandle("", "", 0));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const destination = path.join(root, actorDir, "octocat__hello-world");
+      await fs.mkdir(destination);
+      await fs.writeFile(path.join(destination, "keep.txt"), "preserve me");
+
+      await expect(service.cloneRepository("octocat/hello-world")).rejects.toMatchObject({ code: "repository_exists" });
+      expect(processRun).not.toHaveBeenCalled();
+      await expect(fs.readFile(path.join(destination, "keep.txt"), "utf8")).resolves.toBe("preserve me");
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("removes an incomplete clone destination after a failed clone", async () => {
     vi.stubEnv("GITHUB_TOKEN", "ghp_test_secret_value");
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-clone-cleanup-"));
