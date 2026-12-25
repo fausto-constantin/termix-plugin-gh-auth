@@ -32,3 +32,8 @@ Termix host approval policy remains authoritative; the plugin does not approve d
 - The assistant can remove a single regular working-tree file after host authorization.
 - The UI does not expose a separate delete control; the action is available only through the assistant operation surface.
 - Runtime verification must confirm destructive-risk approval behavior and operation input redaction/retention behavior before production use.
+
+
+## Implementation hardening follow-up
+
+The implementation revalidates target-file and parent-directory device/inode identities immediately before unlinking. A replacement detected at that boundary returns the stable `workspace_changed` error and is not collapsed into a generic filesystem failure. Deterministic regression cases cover both target and parent swaps for deletion (and the corresponding read/write paths); they remain unexecuted pending the owner's verification authorization. The identity checks narrow, but cannot eliminate, host-level TOCTOU exposure with portable path-based Node APIs.
