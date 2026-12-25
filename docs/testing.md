@@ -154,4 +154,4 @@ The service suite includes nested symlink cases under `.git/refs/heads`, `.git/o
 
 ### Complete Git metadata confinement
 
-The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. Add explicit entry-count and depth-bound cases when the scanner changes. These cases are authored but have not been executed.
+The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. A depth-overflow regression case verifies fail-closed behavior before Git is invoked. The 100,000-entry cap remains source-inspected but does not yet have a high-cardinality automated fixture. All cases are authored but have not been executed.
