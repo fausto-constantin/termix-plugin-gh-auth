@@ -123,3 +123,6 @@ The authored service suite includes deterministic target-file and parent-directo
 
 
 The unsafe Git-configuration fixture also covers repository-defined external diff commands and text converters, custom merge drivers, Git proxy overrides, and external excludes-file paths. These are rejected by the same pre-operation configuration audit. This regression coverage is authored but unexecuted.
+
+
+A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
