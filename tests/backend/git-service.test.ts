@@ -930,6 +930,39 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it.each(["objects", "refs", "config", "HEAD", "index"])("rejects symlinked Git metadata entry %s", async (entry) => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-metadata-link-"));
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-metadata-outside-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock: MockPluginContext = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.mkdir(gitDir, { recursive: true });
+      const outsideEntry = path.join(outside, entry);
+      const directoryEntry = entry === "objects" || entry === "refs";
+      if (directoryEntry) await fs.mkdir(outsideEntry);
+      else await fs.writeFile(outsideEntry, "external metadata");
+      await fs.symlink(outsideEntry, path.join(gitDir, entry), directoryEntry ? "dir" : "file");
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({ code: "workspace_violation" });
+      expect(processRun).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+      await fs.rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it("rejects Git object alternate files inside a managed repository", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-alternates-"));
     try {
