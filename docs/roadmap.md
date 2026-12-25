@@ -23,7 +23,7 @@
 - Verify Git worktree, metadata, and common-directory identity; reject external object alternates.
 - Implemented per-user workspace directories keyed by a SHA-256 actor digest; reads require `gh-auth.use` and mutations require `gh-auth.manage`.
 
-Authored regression cases now cover active-process cancellation, timeout termination, and removal of partial clone destinations after failure; execution remains gated.
+Authored regression cases now cover active-process cancellation with SIGTERM-to-SIGKILL escalation, timeout termination, and removal of partial clone destinations after failure; execution remains gated.
 
 Repository-local configuration inspection now uses `--no-includes`, allowing the plugin to detect include directives without recursively loading their targets. Remaining: execute automated security tests when authorized, validate SDK behavior, and review remaining Git config/filter edge cases.
 
