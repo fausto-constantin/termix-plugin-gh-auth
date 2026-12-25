@@ -462,6 +462,7 @@ describe("per-user repository workspace isolation", () => {
       await fs.mkdir(path.join(root, actorDir, "octocat__hello-world", ".git"), { recursive: true });
 
       await expect(service.fetchRepository("octocat/hello-world")).rejects.toMatchObject({ code: "repository_config_not_allowed" });
+      expect(processRun).toHaveBeenCalledWith("git", expect.arrayContaining(["--no-includes", "--name-only"]), expect.anything());
       await expect(service.pullRepository("octocat/hello-world")).rejects.toMatchObject({ code: "repository_config_not_allowed" });
       await expect(service.pushChanges("octocat/hello-world")).rejects.toMatchObject({ code: "repository_config_not_allowed" });
       expect(processRun.mock.calls.some(([, args]) => args.includes("remote") || args.includes("fetch") || args.includes("pull") || args.includes("push"))).toBe(false);
