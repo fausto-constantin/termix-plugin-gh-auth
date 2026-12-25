@@ -549,7 +549,8 @@ describe("per-user repository workspace isolation", () => {
       const service = createGitService(mock.ctx);
       await expect(service.cloneRepository("octocat/hello-world")).rejects.toMatchObject({ code: "process_failed" });
       await expect(fs.readFile(path.join(replacementPath, "keep.txt"), "utf8")).resolves.toBe("replacement data");
-      await expect(fs.stat(replacementPath + ".reserved")).resolves.toMatchObject({ isDirectory: expect.any(Function) });
+      const displaced = await fs.stat(replacementPath + ".reserved");
+      expect(displaced.isDirectory()).toBe(true);
     } finally {
       await fs.rm(dataDir, { recursive: true, force: true });
     }
