@@ -11,5 +11,6 @@ This directory records decisions that materially affect product scope, security,
 | [0005](0005-bounded-assistant-file-editing.md) | Give the assistant bounded text-file read/write Operations, not arbitrary filesystem access. | Accepted |
 | [0006](0006-destructive-single-file-deletion.md) | Permit only explicitly approved, bounded single-file deletion; reject directories and symlinks. | Accepted |
 | [0007](0007-git-transport-and-metadata-confinement.md) | Restrict Git transport, local configuration, common directories, and object stores to the managed GitHub clone. | Accepted |
+| [0008](0008-git-subprocess-environment.md) | Neutralize inherited Git system/global and environment-injected configuration in child processes. | Accepted |
 
 New decisions should include context, decision, alternatives, consequences, and security/compatibility impact.
