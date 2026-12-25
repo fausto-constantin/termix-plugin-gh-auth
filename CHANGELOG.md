@@ -48,3 +48,5 @@
 - Hardened explicit-path commits to use `git commit --only` without a preliminary `git add`, preventing an unnecessary shared-index mutation and preserving unrelated staged paths; duplicate paths are rejected before Git execution. Regression coverage authored, not executed.
 
 - Validate cloned Git metadata and object-store confinement before reporting clone success; added an authored regression case (not executed).
+
+- Map filesystem/repository state-change conflicts to HTTP 409 and invalid branch input to HTTP 400 instead of generic upstream failure responses.
