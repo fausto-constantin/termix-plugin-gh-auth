@@ -96,3 +96,7 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 
 
 - [x] Extend Git metadata confinement to recursively inspect object, ref, and reflog trees with explicit entry/depth bounds; add nested symlink regression cases. (Implementation and tests authored; execution pending.)
+
+
+- [x] T084 Extend metadata symlink inspection to the complete .git tree (including info, hooks, and shallow state), with bounded traversal and representative regression cases. Implementation and test cases authored; execution pending.
+- [x] T085 Reconcile the documentation landing page and add canonical feature and documentation inventories against the actual manifest, registrations, routes, and source tree. Source-level reconciliation completed; automated checks remain pending.
