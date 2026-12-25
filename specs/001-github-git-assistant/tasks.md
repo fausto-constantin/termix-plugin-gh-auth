@@ -93,3 +93,6 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T081 Validate the cloned repository's Git metadata and object-store confinement before reporting clone success; author regression coverage (execution remains gated).
 - [x] T082 Add handler-level non-mutating dry-run guards to all nine mutating Operations and author regression coverage (execution remains gated).
 - [x] T083 Reject symlinked or wrong-type Git metadata entries before invoking Git and author regression coverage (execution remains gated).
+
+
+- [x] Extend Git metadata confinement to recursively inspect object, ref, and reflog trees with explicit entry/depth bounds; add nested symlink regression cases. (Implementation and tests authored; execution pending.)
