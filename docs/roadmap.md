@@ -124,3 +124,5 @@ Repository metadata validation now rejects symlinked object/ref/log directories 
 
 
 The metadata audit now recursively rejects symlinks and special entries throughout the complete .git tree (including info, hooks, shallow state, objects, refs, and logs), with explicit 100,000-entry and 16-level limits. Regression cases cover representative paths across these areas and verify the 16-level depth limit; the 100,000-entry cap lacks a high-cardinality fixture. Verification remains pending.
+
+The Git metadata boundary now rejects multiply-linked regular files in addition to symlinks and special entries. This prevents in-place metadata updates (for example reflog appends) from mutating an inode also reachable outside the managed repository. The regression case is authored; execution remains gated.
