@@ -97,3 +97,6 @@ Git configuration review also blocks repository-local external diff/text-convers
 
 
 Filesystem replacement regression cases now cover both target-file and parent-directory swaps during reads, writes, and deletes. Each scenario replaces the inspected entry at a controlled `lstat` boundary, expects `workspace_changed`, and verifies that the original entry and replacement remain intact. These tests are authored but have not been executed.
+
+
+A static review of the new race cases found and corrected an error-normalization defect: deletion previously converted its own `workspace_changed` safety rejection into the generic `file_delete_failed` category. The delete path now preserves intentional `GitServiceError` categories while still normalizing unexpected filesystem errors.
