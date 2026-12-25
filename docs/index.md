@@ -13,6 +13,8 @@ Termix GitHub Auth is an early implementation of a Termix plugin that provides G
 - [Deployment guide](deployment.md)
 - [Testing and verification strategy](testing.md)
 - [Delivery roadmap](roadmap.md)
+- [Feature and function inventory](feature-inventory.md)
+- [Documentation register](register.md)
 - [Architecture decision records](decisions/README.md)
 
 The implementation specification and actionable task list live in [Spec Kit](../specs/001-github-git-assistant/).
