@@ -636,6 +636,7 @@ export function createGitService(ctx: PluginContext): GitService {
           }
           await fs.unlink(target);
         } catch (error) {
+          if (error instanceof GitServiceError) throw error;
           if ((error as NodeJS.ErrnoException).code === "ENOENT") {
             throw new GitServiceError("The requested repository file no longer exists.", "file_not_found");
           }
