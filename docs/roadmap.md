@@ -25,7 +25,7 @@
 
 Authored regression cases now cover active-process cancellation, timeout termination, and removal of partial clone destinations after failure; execution remains gated.
 
-Remaining: execute automated security tests when authorized, validate SDK behavior, and review remaining Git config/filter edge cases, including URL rewrites, included config, credential settings, and canonical origin URL parsing.
+Repository-local configuration inspection now uses `--no-includes`, allowing the plugin to detect include directives without recursively loading their targets. Remaining: execute automated security tests when authorized, validate SDK behavior, and review remaining Git config/filter edge cases.
 
 ## Milestone 2 — GitHub authentication and discovery
 
