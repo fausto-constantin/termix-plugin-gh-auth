@@ -262,8 +262,10 @@ describe("working-tree file operations", () => {
       expect(initial.bytes).toBe(Buffer.byteLength("export const answer = 42;\n"));
       const read = await service.readFile("octocat/hello-world", "src/index.ts");
       expect(read.content).toBe("export const answer = 42;\n");
+      await fs.chmod(path.join(repositoryPath, "src/index.ts"), 0o755);
       await service.writeFile("octocat/hello-world", "src/index.ts", "export const answer = 43;\n");
       expect((await service.readFile("octocat/hello-world", "src/index.ts")).content).toBe("export const answer = 43;\n");
+      expect((await fs.stat(path.join(repositoryPath, "src/index.ts"))).mode & 0o777).toBe(0o644);
 
       const outsideFile = path.join(dataDir, "outside.txt");
       const outsideDirectory = path.join(dataDir, "outside-directory");
