@@ -24,7 +24,7 @@ The implementation must follow the exact installed SDK guide and types. This pla
 - Executables are fixed to `git` and `gh`; caller input never selects the executable.
 - Arguments are constructed by typed functions and validated values.
 - Do not invoke a shell directly, use eval, or accept user-provided command text/argv. Git's credential-helper protocol receives only the fixed plugin-owned `gh auth git-credential` helper string.
-- Pass a minimal explicit environment; include `GH_TOKEN` and only required compatibility variables.
+- Pass a minimal explicit environment; include `GH_TOKEN` and only required compatibility variables. Explicitly point system/global config files to `/dev/null`, set `GIT_CONFIG_COUNT=0` and empty `GIT_CONFIG_PARAMETERS`, disable system attributes, and suppress optional index locks so inherited Git configuration injection cannot silently alter command behavior.
 - Avoid inheriting or serializing unrelated environment variables.
 - Apply timeout, maximum stdout/stderr bytes, concurrency limits, and cancellation.
 - Treat process output as untrusted; redact credentials and sanitize error summaries.
