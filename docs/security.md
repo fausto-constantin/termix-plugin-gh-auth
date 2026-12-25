@@ -113,3 +113,8 @@ Repository validation also rejects symlinked Git metadata entries, including the
 ### Nested Git metadata confinement
 
 Before invoking Git for a managed clone, the adapter recursively inspects the `.git/objects`, `.git/refs`, and `.git/logs` trees. Nested symbolic links and non-regular filesystem entries are rejected. Inspection is bounded to 100,000 entries and 16 directory levels; exceeding either bound fails closed with a workspace violation. This narrows metadata redirection paths but is not a race-free filesystem sandbox: the private workspace permissions and trusted-process deployment boundary remain required.
+
+
+### Complete Git metadata tree confinement
+
+Before invoking Git for a managed clone, the adapter recursively inspects the complete .git directory, not only object, ref, and reflog subtrees. This includes metadata such as .git/info, hook entries, shallow state, and other nested control files. Symbolic links and non-regular filesystem entries are rejected. Inspection is bounded to 100,000 entries and 16 directory levels; exceeding either limit fails closed. This is defense in depth, not a race-free filesystem sandbox; private workspace permissions and the trusted-process deployment boundary remain required.
