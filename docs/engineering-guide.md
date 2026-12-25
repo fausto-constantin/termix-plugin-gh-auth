@@ -87,3 +87,5 @@ For explicit-path commits, validate every path and reject duplicates, then invok
 After clone completes, recheck the reserved destination identity and call the repository metadata validator before returning success. This makes clone completion enforce the same worktree/common-directory and object-alternate constraints as later operations.
 
 Route error translation treats `workspace_changed` as an HTTP 409 conflict so callers can safely retry after refreshing repository state; invalid branch input maps to HTTP 400. Keep direct-service and Operation error categories aligned with the route mapping.
+
+Every mutating Operation handler must explicitly honor `context.dryRun`. Validate the same inputs as the real path, return a descriptive outcome with `changed: false`, and do not call the Git service. Keep this guard even when the manifest declares `dryRun: "describe"`; the handler-level check prevents accidental mutation if the host invokes `run` in dry-run mode.
