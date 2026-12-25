@@ -1,8 +1,8 @@
-# Termix GitHub Auth
+# Termix GitHub Auth — Documentation Index
 
-Termix GitHub Auth is a planned integration between Termix, Git, and GitHub CLI. Its goal is to let authorized Termix users and AI-assisted workflows work with GitHub repositories through narrowly scoped plugin operations.
+Termix GitHub Auth is an early implementation of a Termix plugin that provides GitHub authentication readiness, repository discovery, managed Git workflows, and assistant-capable typed Operations.
 
-**Current state:** this repository was bootstrapped from the Termix Plugin Template. The documents define the target product and engineering design; they do not imply that the full feature set is implemented or verified yet.
+**Current state:** the manifest, backend service, routes, frontend, Docker adapter, and 17 declared/registered Operations are implemented at source level. Tests have been authored but not executed; SDK compatibility, builds, plugin validation, Docker behavior, and runtime integration remain unverified. This is not a production-readiness claim.
 
 ## Start here
 
