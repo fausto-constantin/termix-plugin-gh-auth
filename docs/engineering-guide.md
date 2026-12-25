@@ -101,3 +101,5 @@ The repository identity check performs a bounded recursive `lstat` audit of `.gi
 ### Git metadata tree inspection
 
 The repository identity check performs a bounded recursive lstat audit of the entire .git directory before Git subprocesses run. This covers info, hooks, shallow state, object/ref/log trees, and other metadata. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 directory levels. Keep these limits explicit and cover representative paths whenever the scanner changes. This check does not eliminate same-UID filesystem races.
+
+Git metadata inspection rejects both symbolic links and multiply-linked regular files anywhere beneath `.git`. The hard-link rule protects mutable metadata (notably reflogs) from sharing an inode with a path outside the actor workspace. Keep this check in the common repository-path validation boundary so all Git operations inherit it; do not implement operation-specific bypasses.
