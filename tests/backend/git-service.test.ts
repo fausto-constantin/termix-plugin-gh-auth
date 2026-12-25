@@ -963,6 +963,43 @@ describe("per-user repository workspace isolation", () => {
     }
   });
 
+  it.each(["refs/heads/linked", "objects/aa/linked", "logs/refs/heads/linked"])(
+    "rejects nested Git metadata symlink %s before invoking Git",
+    async (relativeEntry) => {
+      const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-nested-metadata-"));
+      const outside = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-nested-outside-"));
+      try {
+        const processRun = vi.fn(async () => createHandle(""));
+        const mock = createMockCtx({
+          pluginId: manifest.id,
+          manifest,
+          capabilities: manifest.capabilities,
+          actor: "alice",
+          dataDir,
+          process: { run: processRun },
+        });
+        const service = createGitService(mock.ctx);
+        await service.listLocalRepositories();
+        const root = await fs.realpath(path.join(dataDir, "repositories"));
+        const actorDir = (await fs.readdir(root))[0];
+        const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+        const linkPath = path.join(gitDir, relativeEntry);
+        await fs.mkdir(path.dirname(linkPath), { recursive: true });
+        const outsideTarget = path.join(outside, "target");
+        await fs.mkdir(outsideTarget);
+        await fs.symlink(outsideTarget, linkPath, "dir");
+
+        await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+          code: "workspace_violation",
+        });
+        expect(processRun).not.toHaveBeenCalled();
+      } finally {
+        await fs.rm(dataDir, { recursive: true, force: true });
+        await fs.rm(outside, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("rejects Git object alternate files inside a managed repository", async () => {
     const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-alternates-"));
     try {
