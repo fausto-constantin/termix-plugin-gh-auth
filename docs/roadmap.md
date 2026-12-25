@@ -121,3 +121,6 @@ Clone completion now validates the resulting Git metadata (worktree root, Git di
 All nine mutating Operation handlers now explicitly short-circuit dry-run execution after input validation and return `changed: false` without calling the Git service. This supplements manifest-level dry-run descriptions; regression coverage is authored and remains unexecuted.
 
 Repository metadata validation now rejects symlinked object/ref/log directories and config, HEAD, index, and packed-ref files before invoking Git. Authored regression coverage covers representative metadata links; verification remains gated.
+
+
+The metadata audit now recursively rejects nested symlinks and special entries under Git object, ref, and reflog trees, with explicit 100,000-entry and 16-level limits. Regression cases cover nested refs, objects, and logs links; verification remains pending.
