@@ -11,6 +11,9 @@ const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
 const GIT_BRANCH = /^(?!-)(?!\.)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._\/-]{1,128}(?<!\.)$/;
 
+const sameFileIdentity = (left: { dev: number | bigint; ino: number | bigint }, right: { dev: number | bigint; ino: number | bigint }): boolean =>
+  left.dev === right.dev && left.ino === right.ino;
+
 export interface CommandResult {
   stdout: string;
   stderr: string;
@@ -481,12 +484,17 @@ export function createGitService(ctx: PluginContext): GitService {
       if (stat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
       const canonicalParent = await fs.realpath(parent);
       if (!isWithinDirectory(root, canonicalParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+      const expectedParentStat = await fs.lstat(parent);
+      if (!expectedParentStat.isDirectory() || expectedParentStat.isSymbolicLink()) throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
       let buffer: Buffer;
       try {
         const handle = await fs.open(target, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
         try {
           const openedStat = await handle.stat();
-          if (!openedStat.isFile()) throw new GitServiceError("Only regular repository files can be read.", "workspace_violation");
+          const currentParentStat = await fs.lstat(parent);
+          if (!openedStat.isFile() || !sameFileIdentity(openedStat, stat) || !sameFileIdentity(currentParentStat, expectedParentStat)) {
+            throw new GitServiceError("Repository file or parent changed during the read; retry the operation.", "workspace_changed");
+          }
           if (openedStat.size > MAX_FILE_BYTES) throw new GitServiceError("Repository files larger than 1 MiB cannot be read.", "file_too_large");
           buffer = await handle.readFile();
         } finally {
@@ -530,11 +538,15 @@ export function createGitService(ctx: PluginContext): GitService {
         }
         const canonicalParent = await fs.realpath(parent);
         if (!isWithinDirectory(root, canonicalParent)) throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
+        const expectedParentStat = await fs.lstat(parent);
+        if (!expectedParentStat.isDirectory() || expectedParentStat.isSymbolicLink()) throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
         const target = path.join(parent, parts[parts.length - 1]);
+        let expectedTargetStat: Awaited<ReturnType<typeof fs.lstat>> | undefined;
         let mode = 0o600;
         try {
           const stat = await fs.lstat(target);
           if (stat.isSymbolicLink() || !stat.isFile()) throw new GitServiceError("Only regular repository files can be replaced.", "workspace_violation");
+          expectedTargetStat = stat;
           mode = stat.mode & 0o666;
         } catch (error) {
           if (error instanceof GitServiceError) throw error;
@@ -551,6 +563,16 @@ export function createGitService(ctx: PluginContext): GitService {
             await handle.close();
           }
           if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
+          const currentParentStat = await fs.lstat(parent);
+          if (!sameFileIdentity(currentParentStat, expectedParentStat) || !currentParentStat.isDirectory() || currentParentStat.isSymbolicLink()) {
+            throw new GitServiceError("Repository file parent changed during the write; retry the operation.", "workspace_changed");
+          }
+          let currentTargetStat: Awaited<ReturnType<typeof fs.lstat>> | undefined;
+          try { currentTargetStat = await fs.lstat(target); }
+          catch (inspectError) { if ((inspectError as NodeJS.ErrnoException).code !== "ENOENT") throw inspectError; }
+          if ((expectedTargetStat && (!currentTargetStat || !sameFileIdentity(currentTargetStat, expectedTargetStat))) || (!expectedTargetStat && currentTargetStat)) {
+            throw new GitServiceError("Repository file changed during the write; retry the operation.", "workspace_changed");
+          }
           await fs.rename(temporary, target);
         } catch (error) {
           await fs.rm(temporary, { force: true }).catch(() => {});
@@ -587,6 +609,8 @@ export function createGitService(ctx: PluginContext): GitService {
         if (!isWithinDirectory(root, canonicalParent)) {
           throw new GitServiceError("Repository file path escaped the managed workspace.", "workspace_violation");
         }
+        const expectedParentStat = await fs.lstat(parent);
+        if (!expectedParentStat.isDirectory() || expectedParentStat.isSymbolicLink()) throw new GitServiceError("Repository file paths cannot traverse symlinks.", "workspace_violation");
         const target = path.join(parent, parts[parts.length - 1]);
         let targetStat;
         try {
@@ -602,6 +626,12 @@ export function createGitService(ctx: PluginContext): GitService {
         }
         if (signal?.aborted) throw new GitServiceError("Operation was cancelled.", "cancelled");
         try {
+          const currentParentStat = await fs.lstat(parent);
+          const currentTargetStat = await fs.lstat(target);
+          if (!sameFileIdentity(currentParentStat, expectedParentStat) || !sameFileIdentity(currentTargetStat, targetStat) ||
+              !currentParentStat.isDirectory() || currentParentStat.isSymbolicLink() || currentTargetStat.isSymbolicLink() || !currentTargetStat.isFile()) {
+            throw new GitServiceError("Repository file or parent changed during deletion; retry the operation.", "workspace_changed");
+          }
           await fs.unlink(target);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code === "ENOENT") {
