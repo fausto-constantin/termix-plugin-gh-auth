@@ -60,3 +60,5 @@
 
 
 - Expanded Git metadata confinement from selected object/ref/log trees to the complete .git directory, including info, hooks, and shallow-state paths. Inspection remains bounded to 100,000 entries and 16 levels; regression cases are authored but unexecuted.
+
+- Added a regression case for Git metadata traversal depth overflow; the high-cardinality entry-count limit remains without an automated fixture.
