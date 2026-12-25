@@ -331,6 +331,58 @@ export function createGitService(ctx: PluginContext): GitService {
       }
     }
 
+    // Git may follow links nested below refs, logs, or the object store.
+    // Walk these metadata trees before invoking Git, with explicit bounds so a
+    // hostile or unexpectedly huge metadata tree cannot monopolize the host.
+    const metadataTreeRoots = ["objects", "refs", "logs"];
+    const MAX_METADATA_ENTRIES = 100_000;
+    const MAX_METADATA_DEPTH = 16;
+    let inspectedMetadataEntries = 0;
+    const inspectMetadataTree = async (directory: string, depth: number): Promise<void> => {
+      if (depth > MAX_METADATA_DEPTH) {
+        throw new GitServiceError("Git metadata nesting exceeds the supported safety limit.", "workspace_violation");
+      }
+      let entries: Awaited<ReturnType<typeof fs.readdir>>;
+      try {
+        entries = await fs.readdir(directory, { withFileTypes: true });
+      } catch {
+        throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
+      }
+      for (const entry of entries) {
+        inspectedMetadataEntries += 1;
+        if (inspectedMetadataEntries > MAX_METADATA_ENTRIES) {
+          throw new GitServiceError("Git metadata exceeds the supported inspection limit.", "workspace_violation");
+        }
+        const entryPath = path.join(directory, entry.name);
+        let stat;
+        try {
+          stat = await fs.lstat(entryPath);
+        } catch {
+          throw new GitServiceError("Git metadata changed during inspection.", "workspace_changed");
+        }
+        if (stat.isSymbolicLink()) {
+          throw new GitServiceError("Nested Git metadata symlinks are not supported.", "workspace_violation");
+        }
+        if (stat.isDirectory()) {
+          await inspectMetadataTree(entryPath, depth + 1);
+        } else if (!stat.isFile()) {
+          throw new GitServiceError("Git metadata contains an unsupported filesystem entry.", "workspace_violation");
+        }
+      }
+    };
+    for (const relative of metadataTreeRoots) {
+      const tree = path.join(gitDirectoryPath, relative);
+      try {
+        const stat = await fs.lstat(tree);
+        if (stat.isDirectory()) await inspectMetadataTree(tree, 0);
+      } catch (error) {
+        if (error instanceof GitServiceError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
+        }
+      }
+    }
+
     // A repository-local core.worktree setting can redirect Git outside the
     // managed directory even when the .git directory itself is contained.
     const identity = await run("git", [
