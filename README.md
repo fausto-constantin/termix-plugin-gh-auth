@@ -62,6 +62,8 @@ See [deployment guide](docs/deployment.md) for the full setup and verification g
 | [Compatibility matrix](docs/compatibility.md) | Declared versions and verification status |
 | [Operator handover](docs/handover.md) | Installation, authorization, security, and release checklist |
 | [Roadmap](docs/roadmap.md) | Milestones and release gates |
+| [Feature inventory](docs/feature-inventory.md) | Canonical capability and operation status, ownership, and evidence |
+| [Documentation register](docs/register.md) | Canonical documentation paths, status, and maintenance ownership |
 | [Decision records](docs/decisions/README.md) | Architecture decisions |
 
 ## Development
