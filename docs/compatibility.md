@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Termix server | `>=26.11.1-0` | Not runtime-tested |
 | Termix Plugin API | `^2.0.0` | Manifest constraint; host integration not tested |
-| Termix Plugin SDK | Development dependency `^2.12.0`; peer range `^2.0.0` | Source authored against installed SDK; build/typecheck not run |
+| Termix Plugin SDK | Development dependency `^2.12.0`; peer range `^2.0.0` | Installed SDK guide and exact host behavior not independently verified in this GitHub workspace |
 | Node.js | `>=22.12.0` | Package engine constraint; runtime not tested |
 | Operating system | Linux | Only declared manifest platform |
 | React | Peer dependency `^19.2.8` | Frontend build not verified |
