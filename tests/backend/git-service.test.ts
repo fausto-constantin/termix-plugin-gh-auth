@@ -1128,6 +1128,102 @@ describe("per-user repository workspace isolation", () => {
       await fs.writeFile(path.join(gitDir, "objects", "info", "alternates"), "/outside/object-store\\n");
 
       await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({ code: "workspace_violation" });
+      expect(processRun).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects Git common-directory redirectors before invoking Git", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-commondir-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.writeFile(path.join(gitDir, "commondir"), "/outside/common-git-dir\\n");
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+        code: "workspace_violation",
+        message: "Git metadata redirection files are not supported.",
+      });
+      expect(processRun).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects linked-worktree administrative metadata before invoking Git", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-worktrees-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const root = await fs.realpath(path.join(dataDir, "repositories"));
+      const actorDir = (await fs.readdir(root))[0];
+      const gitDir = path.join(root, actorDir, "octocat__hello-world", ".git");
+      await fs.mkdir(path.join(gitDir, "worktrees", "external-worktree"), { recursive: true });
+      await fs.writeFile(path.join(gitDir, "worktrees", "external-worktree", "gitdir"), "/outside/worktree/.git\\n");
+
+      await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+        code: "workspace_violation",
+        message: "Git linked-worktree administrative metadata is not supported.",
+      });
+      expect(processRun).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("normalizes metadata disappearance separately from inspection failures", async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "termix-gh-auth-metadata-errors-"));
+    try {
+      const processRun = vi.fn(async () => createHandle(""));
+      const mock = createMockCtx({
+        pluginId: manifest.id,
+        manifest,
+        capabilities: manifest.capabilities,
+        actor: "alice",
+        dataDir,
+        process: { run: processRun },
+      });
+      const service = createGitService(mock.ctx);
+      await service.listLocalRepositories();
+      const readdir = vi.spyOn(fs, "readdir")
+        .mockRejectedValueOnce(Object.assign(new Error("metadata disappeared"), { code: "ENOENT" }))
+        .mockRejectedValueOnce(Object.assign(new Error("metadata access denied"), { code: "EACCES" }));
+
+      try {
+        await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+          code: "workspace_changed",
+          message: "Git metadata changed during inspection.",
+        });
+        await expect(service.repositoryStatus("octocat/hello-world")).rejects.toMatchObject({
+          code: "workspace_violation",
+          message: "Git metadata could not be inspected safely.",
+        });
+        expect(processRun).not.toHaveBeenCalled();
+      } finally {
+        readdir.mockRestore();
+      }
     } finally {
       await fs.rm(dataDir, { recursive: true, force: true });
     }

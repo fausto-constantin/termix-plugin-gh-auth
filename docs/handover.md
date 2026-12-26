@@ -34,7 +34,7 @@
 - [ ] Confirm each signed-in Termix actor receives a separate workspace.
 - [ ] Confirm anonymous/background workspace access fails closed.
 - [ ] Verify clone, status, diff, file read/write/delete, branch, fetch, pull, commit, and push workflows.
-- [ ] Verify remote URL allowlisting, Git local config rejection, common-directory checks, and external object-alternate rejection.
+- [ ] Verify remote URL allowlisting, Git local config rejection, preflight common-directory/object-alternate/linked-worktree redirector rejection, and repository identity checks.
 - [ ] Verify backups protect repository source and Git metadata.
 - [ ] Define retention and cleanup procedures for actor workspaces.
 
@@ -60,3 +60,6 @@
 No production deployment or CI/CD action is authorized by this checklist.
 
 **Additional Git metadata boundary:** repository validation recursively rejects symlinks, special filesystem entries, and regular metadata files with `nlink > 1` anywhere beneath `.git`. A hard-link regression is authored but remains unexecuted. This narrows external inode-sharing risks for mutable metadata such as reflogs; it is not a race-free OS sandbox.
+
+
+**Metadata redirector boundary:** `.git/commondir`, object alternate files, and linked-worktree administrative metadata are rejected by the filesystem-only scan before Git is invoked. The preliminary identity command pins `core.worktree` to the validated workspace path. These source changes and regression cases remain unexecuted pending owner authorization.

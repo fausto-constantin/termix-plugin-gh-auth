@@ -66,3 +66,5 @@
 - Reject multiply-linked regular files throughout `.git` metadata inspection so Git metadata writes cannot mutate an inode also reachable outside the managed workspace; add an authored hard-link regression case (not executed).
 
 - Tighten the Git metadata traversal work bound by rejecting an oversized directory listing before per-entry filesystem metadata calls; add a deterministic 100,001-entry regression fixture that does not create a high-cardinality filesystem tree. Test remains unexecuted.
+
+- Reject Git common-directory/object-alternate redirectors and linked-worktree administrative metadata before any Git subprocess; pin preliminary identity inspection to the validated worktree path and normalize metadata disappearance separately from permission/inspection failures. Regression cases authored, not executed.

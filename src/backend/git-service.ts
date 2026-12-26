@@ -345,7 +345,11 @@ export function createGitService(ctx: PluginContext): GitService {
       let entries: import("node:fs").Dirent[];
       try {
         entries = await fs.readdir(directory, { withFileTypes: true });
-      } catch {
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === "ENOENT" || code === "ENOTDIR") {
+          throw new GitServiceError("Git metadata changed during inspection.", "workspace_changed");
+        }
         throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
       }
       // Reject an oversized directory listing before issuing one lstat per entry.
@@ -363,8 +367,27 @@ export function createGitService(ctx: PluginContext): GitService {
         let stat;
         try {
           stat = await fs.lstat(entryPath);
-        } catch {
-          throw new GitServiceError("Git metadata changed during inspection.", "workspace_changed");
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code;
+          if (code === "ENOENT" || code === "ENOTDIR") {
+            throw new GitServiceError("Git metadata changed during inspection.", "workspace_changed");
+          }
+          throw new GitServiceError("Git metadata could not be inspected safely.", "workspace_violation");
+        }
+        const relativeMetadataPath = path.relative(gitDirectoryPath, entryPath).split(path.sep).join("/");
+        if (relativeMetadataPath === "worktrees" && stat.isDirectory()) {
+          throw new GitServiceError("Git linked-worktree metadata is not supported.", "workspace_violation");
+        }
+        if (
+          stat.isFile()
+          && (
+            relativeMetadataPath === "commondir"
+            || relativeMetadataPath === "objects/info/alternates"
+            || relativeMetadataPath === "objects/info/http-alternates"
+            || /^worktrees\/[^/]+\/(?:commondir|gitdir)$/.test(relativeMetadataPath)
+          )
+        ) {
+          throw new GitServiceError("Git metadata redirection files are not supported.", "workspace_violation");
         }
         if (stat.isSymbolicLink()) {
           throw new GitServiceError("Git metadata symlinks are not supported.", "workspace_violation");
@@ -389,6 +412,10 @@ export function createGitService(ctx: PluginContext): GitService {
     const identity = await run("git", [
       "-c", "core.hooksPath=/dev/null",
       "-c", "core.fsmonitor=false",
+      // Pin identity inspection to the already validated worktree. A hostile
+      // local core.worktree value is rejected by the later config audit, but
+      // must not redirect this preliminary Git invocation.
+      "-c", `core.worktree=${real}`,
       "-C", real,
       "rev-parse", "--show-toplevel", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir",
     ]);
@@ -399,16 +426,6 @@ export function createGitService(ctx: PluginContext): GitService {
       const canonicalCommonDir = reportedCommonDir ? await fs.realpath(reportedCommonDir) : "";
       if (canonicalRoot !== real || canonicalGitDir !== path.join(real, ".git") || canonicalCommonDir !== path.join(real, ".git")) {
         throw new Error("Git repository identity escaped its managed directory.");
-      }
-      // Alternate object stores can make Git read object data outside the
-      // actor-owned clone even when the worktree and git directory are local.
-      for (const alternateFile of ["alternates", "http-alternates"]) {
-        try {
-          await fs.lstat(path.join(real, ".git", "objects", "info", alternateFile));
-          throw new Error("External Git object alternates are not supported.");
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        }
       }
     } catch {
       throw new GitServiceError("Git metadata redirects outside the managed repository workspace or uses external object alternates.", "workspace_violation");

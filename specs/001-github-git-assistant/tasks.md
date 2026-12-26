@@ -106,3 +106,5 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T087 Reject multiply-linked regular files throughout the complete Git metadata tree and author a regression case proving rejection occurs before Git execution; test execution remains pending.
 
 - [x] T088 Enforce the remaining metadata-entry budget against each directory listing before per-entry lstat work; author a deterministic 100,001-entry fixture that asserts fail-closed behavior before Git execution. Test execution remains pending.
+
+- [x] T089 Reject Git common-directory markers, object alternate files, and linked-worktree administrative metadata during filesystem-only preflight; pin preliminary identity inspection to the validated worktree path and distinguish metadata disappearance from inspection failures. Regression cases authored; execution pending.

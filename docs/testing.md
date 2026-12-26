@@ -157,3 +157,8 @@ The service suite includes nested symlink cases under `.git/refs/heads`, `.git/o
 The service suite covers symlinks under .git/refs/heads, .git/objects, .git/logs/refs/heads, .git/info/exclude, .git/shallow, and .git/hooks. Each must fail with workspace_violation before any Git subprocess is invoked. A depth-overflow regression case verifies fail-closed behavior before Git is invoked. The 100,000-entry cap has a deterministic high-cardinality fixture that mocks a 100,001-entry listing and asserts rejection before Git execution. All cases are authored but have not been executed.
 
 - Hard-link confinement: create an external file, hard-link it into `.git/logs/HEAD`, and verify repository access fails with `workspace_violation` before any Git subprocess; verify the external file remains unchanged. This regression is authored and has not been executed.
+
+
+### Git metadata redirector and inspection error cases
+
+The service suite now includes authored cases asserting that `.git/commondir`, object alternate files, and linked-worktree administrative metadata are rejected before any Git subprocess is invoked. Metadata-directory disappearance (`ENOENT` / `ENOTDIR`) is normalized as `workspace_changed`; permission and other inspection failures remain `workspace_violation`. These regression cases are authored but have not been executed.

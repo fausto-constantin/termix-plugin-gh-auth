@@ -122,3 +122,8 @@ Before invoking Git for a managed clone, the adapter recursively inspects the co
 ### Git metadata hard-link confinement
 
 The recursive `.git` metadata inspection also rejects regular files whose link count exceeds one. Symlink checks alone do not prevent a metadata file such as `.git/logs/HEAD` from sharing an inode with a path outside the managed workspace; Git may append reflog data through that shared inode. The adapter fails closed before invoking Git when it detects a multiply-linked metadata file. An authored regression case creates an external file and a hard link under `.git/logs`, then verifies rejection before any Git subprocess and confirms the external contents remain unchanged. This check is defense in depth and does not eliminate same-UID filesystem races.
+
+
+## Git metadata redirector boundary
+
+Before any Git subprocess is started for a managed repository, the filesystem-only metadata scan rejects `.git/commondir`, Git object alternate files (`objects/info/alternates` and `objects/info/http-alternates`), and linked-worktree administrative metadata (`.git/worktrees`). The preliminary repository-identity command pins `core.worktree` to the already validated workspace path; the subsequent repository-local config audit still rejects a configured `core.worktree` override. This prevents these known metadata redirection mechanisms from being followed during identity inspection. It does not remove same-UID filesystem race risks or provide an OS-level sandbox.
