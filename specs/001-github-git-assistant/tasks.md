@@ -101,7 +101,7 @@ All P0 requirements in the PRD must be implemented and verified. No test/build/r
 - [x] T084 Extend metadata symlink inspection to the complete .git tree (including info, hooks, and shallow state), with bounded traversal and representative regression cases. Implementation and test cases authored; execution pending.
 - [x] T085 Reconcile the documentation landing page and add canonical feature and documentation inventories against the actual manifest, registrations, routes, and source tree. Source-level reconciliation completed; automated checks remain pending.
 
-- [x] T086 Add a fail-closed regression case for metadata traversal depth overflow; document that the 100,000-entry cap still lacks a high-cardinality fixture. Test authored, execution pending.
+- [x] T086 Add a fail-closed regression case for metadata traversal depth overflow. Test authored, execution pending; the separate high-cardinality entry-count fixture was subsequently delivered in T088.
 
 - [x] T087 Reject multiply-linked regular files throughout the complete Git metadata tree and author a regression case proving rejection occurs before Git execution; test execution remains pending.
 

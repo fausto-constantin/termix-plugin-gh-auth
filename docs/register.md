@@ -1,6 +1,6 @@
 # Documentation Register
 
-**Baseline:** source-level reconciliation against main after Git metadata hard-link confinement (implementation commit 98f07749e45329f5636fbee5e7c80208ef46af12); update this register whenever canonical paths or artifact status changes.
+**Baseline:** source-level reconciliation against main after Git metadata redirector preflight (implementation commit 89b36eacbd89f3ba7f67d813e518282753f26317); update this register whenever canonical paths or artifact status changes.
 **Owner:** Termix GitHub Auth maintainers.
 **Rule:** this register is the canonical index of maintained project documentation; README and docs/index.md link here rather than duplicating status claims.
 

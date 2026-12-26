@@ -1,6 +1,6 @@
 # Feature and Function Inventory
 
-**Baseline:** source-level reconciliation against main after hard-link metadata confinement implementation; code change commit 98f07749e45329f5636fbee5e7c80208ef46af12.
+**Baseline:** source-level reconciliation against main after Git metadata redirector preflight implementation; code change commit 89b36eacbd89f3ba7f67d813e518282753f26317.
 **Status vocabulary:** Implemented (source present; verification pending), Partial, Planned, Deferred, Unverified.
 **Canonical ownership:** src/backend/git-service.ts owns Git/GitHub and workspace behavior; src/backend/operations.ts owns assistant operation registration/handlers; src/backend/routes.ts owns HTTP/RBAC; src/frontend/index.tsx owns the plugin UI.
 

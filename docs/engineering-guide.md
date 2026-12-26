@@ -90,16 +90,8 @@ Route error translation treats `workspace_changed` as an HTTP 409 conflict so ca
 
 Every mutating Operation handler must explicitly honor `context.dryRun`. Validate the same inputs as the real path, return a descriptive outcome with `changed: false`, and do not call the Git service. Keep this guard even when the manifest declares `dryRun: "describe"`; the handler-level check prevents accidental mutation if the host invokes `run` in dry-run mode.
 
-Before invoking Git against a managed clone, inspect the top-level Git metadata entries with `lstat`. Reject symlinks and unexpected entry types for object/ref/log directories and config, HEAD, index, and packed-ref files. Preserve optional metadata entries as optional, but if present they must be real directories or regular files as appropriate.
+### Git metadata confinement
 
+Before any Git subprocess runs against a managed clone, validate optional top-level metadata directories and files with `lstat`, then recursively inspect the complete `.git` tree. Reject symlinks, non-regular entries, and regular metadata files with `nlink > 1`; enforce the 100,000-entry and 16-level traversal limits. Also reject `.git/commondir`, `.git/objects/info/alternates`, `.git/objects/info/http-alternates`, and linked-worktree administrative metadata (`.git/worktrees`) during this filesystem-only preflight. Do not allow these known Git metadata redirectors to reach the first Git invocation.
 
-### Git metadata tree inspection
-
-The repository identity check performs a bounded recursive `lstat` audit of `.git/objects`, `.git/refs`, and `.git/logs` before Git subprocesses run. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 levels. Keep the bound documented and test representative nested refs, object-store, and reflog paths whenever this code changes. This check does not eliminate same-UID races.
-
-
-### Git metadata tree inspection
-
-The repository identity check performs a bounded recursive lstat audit of the entire .git directory before Git subprocesses run. This covers info, hooks, shallow state, object/ref/log trees, and other metadata. Symlinks and special filesystem entries are rejected; traversal is capped at 100,000 entries and 16 directory levels. Keep these limits explicit and cover representative paths whenever the scanner changes. This check does not eliminate same-UID filesystem races.
-
-Git metadata inspection rejects both symbolic links and multiply-linked regular files anywhere beneath `.git`. The hard-link rule protects mutable metadata (notably reflogs) from sharing an inode with a path outside the actor workspace. Keep this check in the common repository-path validation boundary so all Git operations inherit it; do not implement operation-specific bypasses.
+The preliminary repository-identity command pins `core.worktree` to the already validated worktree path. The subsequent repository-local configuration audit still rejects a configured `core.worktree` override. Keep this logic in the common repository-path validation boundary so every Git operation inherits it; do not implement operation-specific bypasses. Metadata disappearance (`ENOENT` / `ENOTDIR`) is a `workspace_changed` conflict, while permission and other inspection failures are `workspace_violation`. These checks reduce exposure but do not eliminate same-UID filesystem races or provide an OS-level sandbox.
